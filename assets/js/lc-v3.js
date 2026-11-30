@@ -118,11 +118,13 @@
 
   // 움직임 줄이기: 4초마다 한 장씩. 바뀌는 동안 누르거나 멈춰야 하면 바꾸지 않는다
   function hopper(el, g, jump) {
-    let next = 0, busy = false;
-    el.style.transition = "opacity .25s linear";
+    let next = 0, busy = false, seen = 0;
+    el.style.setProperty("transition", "opacity .25s linear", "important");      // style.css 의 움직임 줄이기 규칙(0.01ms !important)보다 앞서야 서서히 흐려진다
     return (now, ok) => {
+      const back = now - seen > 1000;                                          // 다른 탭에 있었거나 설정을 바꾼 뒤에는 처음부터 4초를 센다
+      seen = now;
       if (busy) return;
-      if (!ok || !next) { next = now + 4000; return; }
+      if (!ok || !next || back) { next = now + 4000; return; }
       if (now < next) return;
       busy = true;
       el.style.opacity = "0";
@@ -154,7 +156,9 @@
     size();
     addEventListener("resize", size); addEventListener("load", size);
     const hop = hopper(box, g, () => {
-      pos -= own.length > 1 ? own[1].offsetLeft - own[0].offsetLeft : box.clientWidth;
+      const w = own.length > 1 ? own[1].offsetLeft - own[0].offsetLeft : 0;
+      if (!w) return;
+      pos = (Math.ceil(pos / w - .02) - 1) * w;                                // 중간에 걸쳐 있어도 카드의 끝에 맞춘다
       if (pos < unit || pos > unit * 3) pos = unit * 2 + mod(pos, unit) - (mod(pos, unit) > unit / 2 ? unit : 0);
       box.scrollLeft = pos;
       pos = box.scrollLeft;
@@ -207,7 +211,7 @@
       if (near || near === 0) { pos = near; box.scrollTop = pos; }
     });
     const hop = hopper(list, g, () => {                                     // 바로 위의 카드가 선명하게 보이는 자리로
-      const at = pos + pad("scrollPaddingTop"), up = Math.max(...[...list.children].map(top).filter(v => v < at - 4));
+      const up = Math.max(...[...list.children].map(top).filter(v => v < pos - 4));      // 처음에는 맨 위 카드가 흐린 자리에 있으므로 그 위의 카드로
       if (!isFinite(up)) return;
       pos = up - pad("scrollPaddingTop");
       if (pos < unit * .15) pos += unit; else if (pos > unit * 1.15) pos -= unit;
