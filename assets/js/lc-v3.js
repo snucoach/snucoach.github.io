@@ -81,7 +81,7 @@
 /* 저절로 움직이는 카드. [data-slide="x"] = 왼쪽에서 오른쪽(합격 사례), [data-slide="y"] = 위에서 아래(홈 후기)
    - 같은 카드를 이어 붙여 끊기지 않는다. 이어 붙인 카드는 키보드와 화면 읽기 프로그램에 잡히지 않는다.
    - 누르는 동안 · 손으로 넘긴 뒤 잠깐 · 마우스를 올렸을 때 · 키보드로 골랐을 때 · 사진을 크게 볼 때 · 화면 밖에서는 멈춘다.
-   - 움직임 줄이기면 저절로 움직이지 않는다. JS 가 없으면 원래 카드가 그대로 보인다. */
+   - 움직임 줄이기면 계속 움직이지 않고, 4초마다 한 장씩 흐려졌다 바뀐다. JS 가 없으면 원래 카드가 그대로 보인다. */
 (() => {
   const still = matchMedia("(prefers-reduced-motion: reduce)"), hover = matchMedia("(hover: hover)");
 
@@ -110,11 +110,31 @@
     box.addEventListener("mouseenter", () => { g.over = hover.matches; });
     box.addEventListener("mouseleave", () => { g.over = false; });
     new IntersectionObserver(e => { g.seen = e[e.length - 1].isIntersecting; }).observe(box);
-    g.go = now => g.seen && !g.down && !g.touch && !g.over && now > g.until && !still.matches && !document.hidden
+    g.go = now => g.seen && !g.down && !g.touch && !g.over && now > g.until && !document.hidden
       && !box.querySelector(":focus-visible") && !box.matches(":focus-visible") && !document.querySelector("dialog[open]");
     return g;
   }
   const mod = (v, n) => ((v % n) + n) % n;
+
+  // 움직임 줄이기: 4초마다 한 장씩. 바뀌는 동안 누르거나 멈춰야 하면 바꾸지 않는다
+  function hopper(el, g, jump) {
+    let next = 0, busy = false;
+    el.style.transition = "opacity .25s linear";
+    return (now, ok) => {
+      if (busy) return;
+      if (!ok || !next) { next = now + 4000; return; }
+      if (now < next) return;
+      busy = true;
+      el.style.opacity = "0";
+      setTimeout(() => {
+        const t = performance.now();
+        if (g.go(t) && still.matches) jump();
+        el.style.opacity = "";
+        next = t + 4000;
+        busy = false;
+      }, 260);
+    };
+  }
 
   function run(step) {
     let last = 0;
@@ -133,12 +153,20 @@
     const size = () => { const u = own[0].offsetLeft - box.children[n].offsetLeft; if (u && u !== unit) { const r = unit ? pos / unit : 2; unit = u; pos = r * u; box.scrollLeft = pos; } };
     size();
     addEventListener("resize", size); addEventListener("load", size);
+    const hop = hopper(box, g, () => {
+      pos -= own.length > 1 ? own[1].offsetLeft - own[0].offsetLeft : box.clientWidth;
+      if (pos < unit || pos > unit * 3) pos = unit * 2 + mod(pos, unit) - (mod(pos, unit) > unit / 2 ? unit : 0);
+      box.scrollLeft = pos;
+      pos = box.scrollLeft;
+    });
     box.addEventListener("scroll", () => { if (Math.abs(box.scrollLeft - pos) > 2) { pos = box.scrollLeft; moved = performance.now(); g.hold(); } }, { passive: true });
     run((now, dt) => {
       if (!unit) { size(); return; }
       const idle = !g.down && !g.touch && now - moved > 250;
-      if (g.go(now)) pos -= dt * .03;
-      else if (!idle) return;
+      const go = g.go(now);
+      if (still.matches) hop(now, go && idle);
+      else if (go) pos -= dt * .03;
+      if (!idle && (still.matches || !go)) return;
       if (idle && (pos < unit || pos > unit * 3)) pos = unit * 2 + mod(pos, unit) - (mod(pos, unit) > unit / 2 ? unit : 0);      // 같은 카드가 보이는 자리로(눈에는 그대로)
       if (Math.abs(box.scrollLeft - pos) > .2) box.scrollLeft = pos;
     });
@@ -178,10 +206,19 @@
       const near = li && !inside(li, at) && [at - unit, at + unit].find(v => v >= 0 && v <= end() && inside(li, v));
       if (near || near === 0) { pos = near; box.scrollTop = pos; }
     });
+    const hop = hopper(list, g, () => {                                     // 바로 위의 카드가 선명하게 보이는 자리로
+      const at = pos + pad("scrollPaddingTop"), up = Math.max(...[...list.children].map(top).filter(v => v < at - 4));
+      if (!isFinite(up)) return;
+      pos = up - pad("scrollPaddingTop");
+      if (pos < unit * .15) pos += unit; else if (pos > unit * 1.15) pos -= unit;
+      box.scrollTop = pos;
+      pos = box.scrollTop;
+    });
     run((now, dt) => {
       if (!unit) { size(); return; }
-      const idle = !g.down && !g.touch && now - moved > 250;
-      if (!g.go(now) || !idle) return;
+      const idle = !g.down && !g.touch && now - moved > 250, go = g.go(now) && idle;
+      if (still.matches) { hop(now, go); return; }
+      if (!go) return;
       pos -= dt * .018;
       if (pos < unit * .15) pos += unit; else if (pos > unit * 1.15) pos -= unit;     // 같은 카드가 보이는 자리로(눈에는 그대로)
       if (Math.abs(box.scrollTop - pos) > .2) box.scrollTop = pos;
