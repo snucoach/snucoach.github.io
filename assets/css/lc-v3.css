@@ -220,12 +220,13 @@
 .dv video::-webkit-media-controls,.dv video::-webkit-media-controls-start-playback-button{display:none!important}
 .dv-on .dv:not(.off) video{display:block}
 .dv-on .dv:not(.end):not(.done) .dv-e{visibility:hidden}
+.dv.nobase .dv-e{display:none}
 @media (prefers-reduced-motion:no-preference){
 .h3-draw .ink{animation:h3ink1 .52s .35s cubic-bezier(.45,0,.6,1) both}
 .h3-draw .ink+.ink{animation:h3ink2 .38s .87s cubic-bezier(.35,.2,.2,1) both}
 :root:not(.dv-on) .dv-t,.dv.end .dv-t,.dv.done .dv-t{animation:dvsway 5.2s ease-in-out infinite}
 :root:not(.dv-on) .dv-r,.dv.end .dv-r,.dv.done .dv-r{animation-duration:6s;animation-delay:.35s}
-.dv.done .dv-e,.dv.end .dv-e{animation:dvshow .5s linear both}
+.dv.done:not(.set) .dv-e,.dv.end:not(.set) .dv-e{animation:dvshow .5s linear both}
 .dv.done .dv-t,.dv.end .dv-t{animation-delay:.6s}
 .dv.done .dv-r,.dv.end .dv-r{animation-delay:.95s}
 @keyframes h3ink1{from{-webkit-clip-path:inset(-60% 105% -60% -5%);clip-path:inset(-60% 105% -60% -5%)}to{-webkit-clip-path:inset(-60% -5% -60% -5%);clip-path:inset(-60% -5% -60% -5%)}}
