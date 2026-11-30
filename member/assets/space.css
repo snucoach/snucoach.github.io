@@ -69,4 +69,4 @@
 @media(max-width:380px){:root{--s-gap:16px}}
 @media(min-width:960px){:root{--s-near:24px;--s-art:40px;--s-links:40px;--s-box:28px;--s-tap:14px;--s-gap:24px;--s-num-y:40px;--o-top:40px;--o-head:24px;--o-req:40px;--o-tabs:36px;--o-dialog:32px}}
 
-.cm-mock{margin:0;padding:14px 20px;background:#F4F4F8;color:#111;font:600 14px/1.6 Pretendard,sans-serif;text-align:center;word-break:keep-all}
+.cm-mock{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;margin:0;padding:14px 20px;border-top:1px solid #111;background:#F4F4F8;color:#111;font:700 15px/1.6 Pretendard,sans-serif;text-align:center;word-break:keep-all}body{padding-bottom:110px}
