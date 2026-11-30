@@ -1,0 +1,7 @@
+/* 세부 동의 목록: 처음에는 접어 둔다 */
+.consent-more > summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 18px; cursor: pointer; list-style: none; font-size: 15px; font-weight: 700; color: #111; }
+.consent-more > summary::-webkit-details-marker { display: none; }
+.consent-more > summary::after { content: ""; width: 8px; height: 8px; margin: -4px 4px 0 0; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+.consent-more[open] > summary::after { margin-top: 4px; transform: rotate(225deg); }
+.consent-more > summary:focus-visible { outline: 2px solid #0F0F70; outline-offset: -2px; border-radius: 12px; }
+.consent-all .sel { word-break: keep-all; }

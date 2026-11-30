@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="assets/fonts/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="assets/css/style.css?v=v3g"><link rel="icon" href="assets/brand/lc_icon.svg"><link rel="stylesheet" href="assets/css/lc.css?v=1">
 <link rel="stylesheet" href="assets/css/auth.css?v=a8">
-<link rel="stylesheet" href="assets/css/lc-v2.css"><link rel="stylesheet" href="assets/css/lc-tap.css"><script src="assets/js/lc-tap.js" defer></script></head>
+<link rel="stylesheet" href="assets/css/lc-v2.css"><link rel="stylesheet" href="assets/css/lc-tap.css"><link rel="stylesheet" href="assets/css/consent-fold.css"><script src="assets/js/lc-tap.js" defer></script></head>
 <body class="p-auth p-account" data-auth-page="account">
 <header class="topnav" id="topnav">
   <div class="topnav-inner">
@@ -86,7 +86,8 @@
         </div>
         <div class="field">
           <div class="consent" id="obConsent" aria-describedby="obConsentErr">
-            <div class="consent-all"><label class="check"><input type="checkbox" data-agree-all> <span>전체 동의 <span class="sel">(선택 항목 포함)</span></span></label></div>
+            <div class="consent-all"><label class="check"><input type="checkbox" data-agree-all> <span>전체 동의 <span class="sel">(선택: 마케팅 정보 수신 포함)</span></span></label></div>
+            <details class="consent-more"><summary>세부 동의 보기</summary>
             <ul class="consent-list">
               <li>
                 <label class="check"><input type="checkbox" data-agree="age"> <span><span class="req">[필수]</span> 만 14세 이상입니다.</span></label>
@@ -119,6 +120,7 @@
                 </div></details>
               </li>
             </ul>
+            </details>
           </div>
           <p class="field-err" id="obConsentErr"></p>
         </div>
@@ -339,5 +341,5 @@
 <script src="assets/js/site.js?v=v3g" defer></script>
 <script src="assets/vendor/supabase-js-2.117.2.js" defer></script>
 <script src="assets/js/auth.js?v=a7" defer></script>
-<script src="assets/js/lc-v2.js" defer></script></body>
+<script src="assets/js/consent-fold.js" defer></script><script src="assets/js/lc-v2.js" defer></script></body>
 </html>
