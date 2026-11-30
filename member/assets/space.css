@@ -1,0 +1,72 @@
+
+/* v3 시작 */
+:root{
+  --sp-text:8px;      /* 제목과 바로 딸린 설명 · 아이콘과 글 */
+  --sp-para:16px;     /* 문단과 문단 */
+  --sp-item:16px;     /* 카드와 카드 · 목록의 항목 사이 */
+  --sp-row:24px;      /* 구분선이 있는 목록과 작은 카드의 안쪽 위아래 */
+  --sp-head:28px;     /* 제목 묶음과 아래 내용 */
+  --sp-btn:32px;      /* 내용과 버튼 */
+  --sp-card-y:28px;   /* 큰 카드 안쪽 위아래 */
+  --sp-card-x:22px;   /* 큰 카드 안쪽 좌우 */
+  --sp-group:48px;    /* 같은 주제 안에서 다른 묶음 */
+  --sp-lead:72px;     /* 쪽 머리와 첫 내용 */
+  --sp-sec:120px;     /* 주제가 바뀌는 곳 */
+  --sp-top:56px;      /* 메뉴와 첫 내용 */
+  --sp-end:120px;     /* 마지막 내용과 바닥글 */
+  --sp-side:20px;     /* 글이 긴 화면의 좌우 */
+}
+@media (min-width:600px){:root{--sp-item:20px;--sp-row:26px;--sp-head:32px;--sp-btn:36px;--sp-card-y:32px;--sp-card-x:32px;--sp-group:56px;--sp-lead:80px;--sp-sec:136px;--sp-top:72px;--sp-end:136px;--sp-side:32px}}
+@media (min-width:960px){:root{--sp-para:18px;--sp-item:24px;--sp-row:28px;--sp-head:40px;--sp-btn:40px;--sp-card-y:44px;--sp-card-x:48px;--sp-group:64px;--sp-lead:96px;--sp-sec:168px;--sp-top:88px;--sp-end:168px;--sp-side:40px}}
+/* v3 끝 */
+
+
+:root{
+  /* v3 와 같은 역할 */
+  --s-top:var(--sp-top);          /* 메뉴 → 첫 제목 */
+  --s-bottom:var(--sp-end);       /* 마지막 → 바닥 */
+  --s-group:var(--sp-group);      /* 덩어리와 덩어리 */
+  --s-content:var(--sp-head);     /* 제목 묶음 → 아래의 칸 · 카드 · 입력칸 */
+  --s-block:var(--sp-btn);        /* 내용 → 단추 */
+  --s-head:var(--sp-para);        /* 쪽 제목 → 설명(v3 의 .ph-s) */
+  --s-under:var(--sp-para);       /* 단추 → 바로 아래 안내 글 · 링크(v3 의 .big-f · .band .lk) */
+  --s-line:var(--sp-text);        /* 제목 → 바로 딸린 설명, 이름 → 값 */
+  --s-card-y:var(--sp-card-y);    /* 선이 있는 카드 안쪽 위아래 */
+  --s-card-x:var(--sp-card-x);    /* 선이 있는 카드 안쪽 좌우 */
+  --s-ch:var(--sp-item);          /* 카드 제목 묶음 → 목록(v3 홈의 .h3-ch) */
+  --s-row:var(--sp-row);          /* 구분선이 있는 목록의 위아래, 목록 → 단추(v3 홈의 .h3-got) */
+  --s-x:var(--sp-side);           /* 화면 좌우. 600px 부터는 아래에서 바꾼다 */
+
+  /* v3 에 같은 역할이 없어 따로 정한 값 */
+  --s-near:20px;      /* 바로 이어지는 것(번호 → 기한 → 단추, 단추 → 안내 문구) */
+  --s-art:32px;       /* 고양이 → 제목. v3 의 .ph-cat 은 기준에 없음 */
+  --s-links:32px;     /* 나란한 글자 링크 사이. 손가락으로 따로 누르기 쉽게 */
+  --s-box:24px;       /* 바탕만 있는 칸 안쪽(계정 칸 등) */
+  --s-tap:10px;       /* 높이 44px 글자 단추가 든 칸의 아래쪽(단추 자체에 빈자리가 있어 작게) */
+  --s-gap:18px;       /* 그림과 글, 나란한 것 사이. --sp-text(8px)는 목록의 큰 그림 옆에 좁고, v3 홈도 이 자리에는 쓰지 않음 */
+  --s-col:64px;       /* PC 카드의 두 칸 사이. v3 홈 카드와 같은 값(기준에는 없음) */
+  --s-field:24px;     /* 입력칸과 다음 입력칸의 이름 */
+  --s-num:12px;       /* 번호 칸 안쪽 좌우(번호가 한 줄로 들어가게 좁게) */
+  --s-num-y:32px;     /* 번호 칸 안쪽 위아래 */
+
+  
+  --o-top:32px;       /* 화면 위 → 첫 줄 */
+  --o-head:20px;      /* 제목 → 설명이나 내용 */
+  --o-row:20px;       /* 학생 한 명의 위아래(한눈에 견주게 좁게) */
+  --o-req:32px;       /* 승인 요청 하나의 위아래(옆 요청의 단추와 떨어지게) */
+  --o-field:32px;     /* 입력칸과 입력칸 */
+  --o-label:12px;     /* 이름 → 입력칸 → 설명 */
+  --o-part:28px;      /* 펼친 칸의 덩어리 */
+  --o-tabs:32px;      /* 탭과 탭 */
+  --o-list:16px;      /* 탭 아래 → 목록 */
+  --o-pair:16px;      /* 한 줄에 나란한 이름과 상태 · 값 */
+  --o-dialog:28px;    /* 확인 창 안쪽. 창이 좁아 큰 카드 값을 쓰면 글과 단추가 눌린다 */
+  --o-edge:16px;      /* 확인 창과 화면 끝 사이(한쪽) */
+}
+/* 600px 부터 좌우는 24px: 1440 에서 카드 폭을 홈 카드(1040px)와 같게 맞추려고 --sp-side(32 · 40px)를 쓰지 않는다.
+   homepage-fixes 가 이유를 적으면 써도 된다고 했다(19:13쯤). 다른 쪽의 기준으로 쓰지 않는다 */
+@media(min-width:600px){:root{--s-x:24px}}
+@media(max-width:380px){:root{--s-gap:16px}}
+@media(min-width:960px){:root{--s-near:24px;--s-art:40px;--s-links:40px;--s-box:28px;--s-tap:14px;--s-gap:24px;--s-num-y:40px;--o-top:40px;--o-head:24px;--o-req:40px;--o-tabs:36px;--o-dialog:32px}}
+
+.cm-mock{margin:0;padding:14px 20px;background:#F4F4F8;color:#111;font:600 14px/1.6 Pretendard,sans-serif;text-align:center;word-break:keep-all}

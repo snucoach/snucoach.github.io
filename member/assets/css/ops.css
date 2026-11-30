@@ -1,0 +1,53 @@
+/* 학생 화면(web/app.css)과 같은 글자 크기 · 색 · 버튼 */
+@font-face{font-family:Katuri;src:url(../fonts/katuri-latin.woff2) format('woff2');font-display:swap}
+:root{color-scheme:light;--navy:#0F0F70;--ink:#111;--text:#212121;--sub:#555;--tint:#F4F4F9;--line:#E1E1EA;--edge:#C9CAD6;--red:#B3261E}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--text);font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;font-size:16px;line-height:1.6;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,p,ul,dl,dd{margin:0;padding:0}
+ul{list-style:none}
+:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+header,main{max-width:1040px;margin:0 auto;padding:0 16px}
+header{padding-top:20px}
+.logo{font-family:Katuri,sans-serif;font-size:21px;letter-spacing:0;color:#17191C}
+h1{margin-top:16px;font-size:26px;font-weight:700;letter-spacing:-.04em;line-height:1.4;color:var(--ink)}
+h2{font-size:20px;font-weight:700;letter-spacing:-.035em;line-height:1.4;color:var(--ink);margin-bottom:12px}
+.sub{font-size:14px;color:var(--sub)}
+section{margin-top:40px}
+section>.sub{margin-top:12px}
+main{padding-bottom:72px}
+.card{margin-top:24px;padding:24px 20px;border-radius:20px;background:var(--tint)}
+.card h2{margin-bottom:4px}
+.card .sub{margin-top:8px}
+.stop h2{color:var(--red)}
+.bl{display:flex;align-items:center;justify-content:center;width:100%;max-width:300px;min-height:54px;margin-top:20px;border:1px solid var(--edge);border-radius:12px;background:#fff;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+@media(hover:hover){.bl:hover{border-color:var(--ink)}}
+input{width:100%;min-height:54px;padding:0 16px;border:1.5px solid #8F8F9D;border-radius:12px;background:#fff;color:var(--ink);font:inherit;font-size:16px}
+#add label{font-weight:600}
+.line{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.line input{flex:1 1 200px;width:auto;min-width:0}
+.line .bl{flex:0 1 160px;margin:0}
+.link{margin-top:12px;padding:14px 16px;border-radius:12px;background:#fff;letter-spacing:0;overflow-wrap:anywhere}
+#st-list{margin-top:12px}
+.tools{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 20px}
+.lk{min-height:44px;padding:0;border:0;background:none;color:var(--navy);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.err{margin-top:20px;color:var(--red);font-weight:600}
+.nums{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.nums>div{padding:14px 16px;border-radius:14px;background:var(--tint)}
+.nums dt{font-size:14px;color:var(--sub)}
+.nums dd{font-size:20px;font-weight:700;color:var(--ink);line-height:1.4}
+.nums dd small{display:block;font-size:13px;font-weight:500;color:var(--sub)}
+.nums .bad dd{color:var(--red)}
+#list li,#st-list li{display:grid;grid-template-columns:1fr auto;gap:2px 16px;padding:16px 4px}
+#list li+li,#st-list li+li{border-top:1px solid var(--line)}
+#list b,#st-list b{font-weight:600;color:var(--ink);letter-spacing:0}
+.state{font-weight:600;text-align:right}
+#list .why{color:var(--red);font-weight:600}
+#list p,#st-list p{grid-column:1/-1;font-size:14px;color:var(--sub)}
+@media(min-width:760px){
+  header,main{padding-left:24px;padding-right:24px}
+  h1{font-size:34px}h2{font-size:24px}
+  .nums{grid-template-columns:repeat(4,1fr);gap:12px}
+  .nums.two{grid-template-columns:repeat(2,1fr)}
+}

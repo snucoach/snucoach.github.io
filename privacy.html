@@ -11,20 +11,20 @@
 <meta name="theme-color" content="#FFFFFF">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo='; object-src 'none'; base-uri 'self'">
 <script>document.documentElement.classList.add('js')</script>
-<link rel="icon" type="image/png" href="assets/img/favicon.png">
-<link rel="apple-touch-icon" href="assets/img/favicon.png">
+
+
 <link rel="stylesheet" href="assets/fonts/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="assets/css/style.css?v=v3g">
+<link rel="stylesheet" href="assets/css/style.css?v=v3g"><link rel="icon" href="assets/brand/lc_icon.svg"><link rel="stylesheet" href="assets/css/lc.css?v=1">
 <link rel="stylesheet" href="assets/css/auth.css?v=a8">
-</head>
+<link rel="stylesheet" href="assets/css/lc-v2.css"><link rel="stylesheet" href="assets/css/lc-tap.css"><script src="assets/js/lc-tap.js" defer></script></head>
 <body class="p-auth p-privacy">
 <header class="topnav" id="topnav">
   <div class="topnav-inner">
-    <a class="nav-logo" href="index.html" aria-label="스누코치 홈"><img src="assets/img/logo_black.png" alt="스누코치 SNUCOACH 로고" height="26"></a>
-    <nav class="nav-tabs" aria-label="주 메뉴"><div class="nav-item"><a href="index.html"><span class="nav-lb">홈</span></a></div><div class="nav-item"><a href="coaching.html"><span class="nav-lb"><sup class="nav-badge nb-best">BEST</sup>학습코칭 안내</span></a></div><div class="nav-item"><a href="reviews.html"><span class="nav-lb">후기</span></a></div><div class="nav-item"><a href="columns.html"><span class="nav-lb">자료·칼럼</span></a></div><div class="nav-item"><a href="event.html"><span class="nav-lb"><sup class="nav-badge nb-free">무료</sup>이벤트</span></a></div></nav><a class="nav-auth" href="login.html" data-auth-nav hidden><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8.2" r="3.7"/><path d="M4.8 19.6c1.3-3.4 4-5.1 7.2-5.1s5.9 1.7 7.2 5.1"/></svg><span class="nav-auth-lb" data-auth-label>로그인</span></a><a class="nav-cta" href="https://smore.im/form/r7q2TCOBoc" target="_blank" rel="noopener">무료 상담 신청</a>
+    <a class="nav-logo" href="index.html" aria-label="스누코치 홈"><span class="lc-wm">스누코치</span></a>
+    <nav class="nav-tabs" aria-label="주 메뉴"><div class="nav-item"><a href="coaching.html"><span class="nav-lb">학습코칭</span></a></div><div class="nav-item"><a href="reviews.html"><span class="nav-lb">후기</span></a></div><div class="nav-item"><a href="library.html"><span class="nav-lb">자료실</span></a></div><div class="nav-item"><a href="saenggibu.html"><span class="nav-lb">생기부</span></a></div></nav><a class="nav-auth" href="login.html" data-auth-nav hidden><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8.2" r="3.7"/><path d="M4.8 19.6c1.3-3.4 4-5.1 7.2-5.1s5.9 1.7 7.2 5.1"/></svg><span class="nav-auth-lb" data-auth-label>로그인</span></a><a class="nav-cta" href="https://smore.im/form/r7q2TCOBoc" target="_blank" rel="noopener">무료 상담 신청</a>
     <button class="nav-toggle" id="navToggle" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="navDrawer"><span></span><span></span><span></span></button>
   </div>
-  <nav class="nav-compact" aria-label="주 메뉴(모바일)"><a class="ctab" href="index.html">홈</a><a class="ctab" href="coaching.html">학습코칭</a><a class="ctab" href="reviews.html">후기</a><a class="ctab" href="columns.html">칼럼</a><a class="ctab" href="event.html">이벤트</a></nav>
+  <nav class="nav-compact" aria-label="주 메뉴(모바일)"><a class="ctab" href="coaching.html">학습코칭</a><a class="ctab" href="reviews.html">후기</a><a class="ctab" href="library.html">자료실</a><a class="ctab" href="saenggibu.html">생기부</a></nav>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 </header>
 <div class="nav-scrim" id="navScrim" hidden></div>
@@ -34,7 +34,7 @@
     <button class="drawer-close" id="drawerClose" type="button" aria-label="메뉴 닫기">✕</button>
   </div>
   <a class="drawer-auth" href="login.html" data-auth-nav hidden><span data-auth-label>로그인 · 회원가입</span></a>
-  <nav class="drawer-links" aria-label="모바일 주 메뉴"><a href="index.html"><span class="nav-lb">홈</span></a><a href="coaching.html"><span class="nav-lb"><sup class="nav-badge nb-best">BEST</sup>학습코칭 안내</span></a><a href="reviews.html"><span class="nav-lb">후기</span></a><a href="columns.html"><span class="nav-lb">자료·칼럼</span></a><a href="event.html"><span class="nav-lb"><sup class="nav-badge nb-free">무료</sup>이벤트</span></a></nav>
+  <nav class="drawer-links" aria-label="모바일 주 메뉴"><a href="index.html"><span class="nav-lb">홈</span></a><p class="dr-h">코칭</p><a href="coaching.html"><span class="nav-lb"><sup class="nav-badge nb-best">BEST</sup>학습코칭 안내</span></a><a href="saenggibu.html"><span class="nav-lb">생기부 컨설팅 안내</span></a><a href="reviews.html"><span class="nav-lb">후기</span></a><a href="notice.html"><span class="nav-lb">유의사항·환불</span></a><p class="dr-h">공부 자료</p><a href="library.html"><span class="nav-lb">자료실</span></a><a href="columns.html"><span class="nav-lb">자료·칼럼</span></a><a href="event.html"><span class="nav-lb"><sup class="nav-badge nb-free">무료</sup>이벤트</span></a><a href="jungsi/index.html"><span class="nav-lb">대학 라인 잡기(정시)</span></a></nav>
   <a class="drawer-cta" href="https://smore.im/form/r7q2TCOBoc" target="_blank" rel="noopener">무료 상담 신청</a>
   <a class="drawer-kakao" href="https://pf.kakao.com/_wiwxmG/chat" target="_blank" rel="noopener">카톡으로 문의</a>
 </aside>
@@ -175,14 +175,14 @@
   <div class="footer-inner">
     <div class="footer-top">
       <div class="footer-brand">
-        <a class="footer-logo" href="index.html" aria-label="스누코치 홈">
-          <img src="assets/img/logo_black.png" alt="스누코치 로고"></a>
+        <a class="footer-logo" href="index.html" aria-label="스누코치 홈"><span class="lc-wm">스누코치</span></a>
         <p class="footer-tagline">나만의 서울대 멘토와 함께 성장하는 학습코칭</p>
       </div>
       <div class="footer-cols">
         <div class="footer-col">
           <div class="ft-h">메뉴</div>
           <a href="index.html">홈</a>
+          <a href="library.html">자료실</a>
           <a href="coaching.html">학습코칭 안내</a>
           <a href="saenggibu.html">생기부 컨설팅 안내</a>
           <a href="event.html">이벤트</a>
@@ -222,5 +222,5 @@
 
 <script src="assets/js/auth-config.js?v=a5" defer></script>
 <script src="assets/js/site.js?v=v3g" defer></script>
-</body>
+<script src="assets/js/lc-v2.js" defer></script></body>
 </html>

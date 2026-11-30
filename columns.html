@@ -22,20 +22,20 @@
 <meta name="theme-color" content="#FFFFFF">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo='; object-src 'none'; base-uri 'self'">
 <script>document.documentElement.classList.add('js')</script>
-<link rel="icon" type="image/png" href="assets/img/favicon.png">
-<link rel="apple-touch-icon" href="assets/img/favicon.png">
+
+
 <link rel="stylesheet" href="assets/fonts/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="assets/css/style.css?v=v3g">
+<link rel="stylesheet" href="assets/css/style.css?v=v3g"><link rel="icon" href="assets/brand/lc_icon.svg"><link rel="stylesheet" href="assets/css/lc.css?v=1">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "EducationalOrganization", "name": "스누코치", "alternateName": "SNUCOACH", "url": "https://snucoach.github.io/", "logo": "https://snucoach.github.io/assets/img/logo.png", "image": "https://snucoach.github.io/assets/img/og_image.png", "description": "중·고등학생 1:1 학습코칭 서비스. 화상 컨설팅과 매일 카카오톡 플래너 피드백으로 공부 습관과 성적을 관리합니다.", "founder": {"@type": "Person", "name": "유정원"}, "sameAs": ["https://blog.naver.com/snustudycoach", "https://www.instagram.com/snu_studycoach/", "https://pf.kakao.com/_wiwxmG"]}</script>
-</head>
+<link rel="stylesheet" href="assets/css/lc-v2.css"><link rel="stylesheet" href="assets/css/lc-tap.css"><script src="assets/js/lc-tap.js" defer></script><link rel="stylesheet" href="assets/css/lc-space.css"></head>
 <body class="p-columns">
 <header class="topnav" id="topnav">
   <div class="topnav-inner">
-    <a class="nav-logo" href="index.html" aria-label="스누코치 홈"><img src="assets/img/logo_black.png" alt="스누코치 SNUCOACH 로고" height="26"></a>
-    <nav class="nav-tabs" aria-label="주 메뉴"><div class="nav-item"><a href="index.html"><span class="nav-lb">홈</span></a></div><div class="nav-item"><a href="coaching.html"><span class="nav-lb"><sup class="nav-badge nb-best">BEST</sup>학습코칭 안내</span></a></div><div class="nav-item"><a href="reviews.html"><span class="nav-lb">후기</span></a></div><div class="nav-item"><a href="columns.html" class="active" aria-current="page"><span class="nav-lb">자료·칼럼</span></a></div><div class="nav-item"><a href="event.html"><span class="nav-lb"><sup class="nav-badge nb-free">무료</sup>이벤트</span></a></div></nav><a class="nav-auth" href="login.html" data-auth-nav hidden><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8.2" r="3.7"/><path d="M4.8 19.6c1.3-3.4 4-5.1 7.2-5.1s5.9 1.7 7.2 5.1"/></svg><span class="nav-auth-lb" data-auth-label>로그인</span></a><a class="nav-cta" href="https://smore.im/form/r7q2TCOBoc" target="_blank" rel="noopener">무료 상담 신청</a>
+    <a class="nav-logo" href="index.html" aria-label="스누코치 홈"><span class="lc-wm">스누코치</span></a>
+    <nav class="nav-tabs" aria-label="주 메뉴"><div class="nav-item"><a href="coaching.html"><span class="nav-lb">학습코칭</span></a></div><div class="nav-item"><a href="reviews.html"><span class="nav-lb">후기</span></a></div><div class="nav-item"><a href="library.html" class="active"><span class="nav-lb">자료실</span></a></div><div class="nav-item"><a href="saenggibu.html"><span class="nav-lb">생기부</span></a></div></nav><a class="nav-auth" href="login.html" data-auth-nav hidden><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8.2" r="3.7"/><path d="M4.8 19.6c1.3-3.4 4-5.1 7.2-5.1s5.9 1.7 7.2 5.1"/></svg><span class="nav-auth-lb" data-auth-label>로그인</span></a><a class="nav-cta" href="https://smore.im/form/r7q2TCOBoc" target="_blank" rel="noopener">무료 상담 신청</a>
     <button class="nav-toggle" id="navToggle" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="navDrawer"><span></span><span></span><span></span></button>
   </div>
-  <nav class="nav-compact" aria-label="주 메뉴(모바일)"><a class="ctab" href="index.html">홈</a><a class="ctab" href="coaching.html">학습코칭</a><a class="ctab" href="reviews.html">후기</a><a class="ctab active" href="columns.html" aria-current="page">칼럼</a><a class="ctab" href="event.html">이벤트</a></nav>
+  <nav class="nav-compact" aria-label="주 메뉴(모바일)"><a class="ctab" href="coaching.html">학습코칭</a><a class="ctab" href="reviews.html">후기</a><a class="ctab active" href="library.html">자료실</a><a class="ctab" href="saenggibu.html">생기부</a></nav>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 </header>
 <div class="nav-scrim" id="navScrim" hidden></div>
@@ -45,7 +45,7 @@
     <button class="drawer-close" id="drawerClose" type="button" aria-label="메뉴 닫기">✕</button>
   </div>
   <a class="drawer-auth" href="login.html" data-auth-nav hidden><span data-auth-label>로그인 · 회원가입</span></a>
-  <nav class="drawer-links" aria-label="모바일 주 메뉴"><a href="index.html"><span class="nav-lb">홈</span></a><a href="coaching.html"><span class="nav-lb"><sup class="nav-badge nb-best">BEST</sup>학습코칭 안내</span></a><a href="reviews.html"><span class="nav-lb">후기</span></a><a href="columns.html" class="active" aria-current="page"><span class="nav-lb">자료·칼럼</span></a><a href="event.html"><span class="nav-lb"><sup class="nav-badge nb-free">무료</sup>이벤트</span></a></nav>
+  <nav class="drawer-links" aria-label="모바일 주 메뉴"><a href="index.html"><span class="nav-lb">홈</span></a><p class="dr-h">코칭</p><a href="coaching.html"><span class="nav-lb"><sup class="nav-badge nb-best">BEST</sup>학습코칭 안내</span></a><a href="saenggibu.html"><span class="nav-lb">생기부 컨설팅 안내</span></a><a href="reviews.html"><span class="nav-lb">후기</span></a><a href="notice.html"><span class="nav-lb">유의사항·환불</span></a><p class="dr-h">공부 자료</p><a href="library.html" class="active"><span class="nav-lb">자료실</span></a><a href="columns.html" class="active" aria-current="page"><span class="nav-lb">자료·칼럼</span></a><a href="event.html"><span class="nav-lb"><sup class="nav-badge nb-free">무료</sup>이벤트</span></a><a href="jungsi/index.html"><span class="nav-lb">대학 라인 잡기(정시)</span></a></nav>
   <a class="drawer-cta" href="https://smore.im/form/r7q2TCOBoc" target="_blank" rel="noopener">무료 상담 신청</a>
   <a class="drawer-kakao" href="https://pf.kakao.com/_wiwxmG/chat" target="_blank" rel="noopener">카톡으로 문의</a>
 </aside>
@@ -53,10 +53,10 @@
 <h1 class="sr-only">스누코치 무료 자료 &amp; 공부법 칼럼</h1>
 <section class="hero hero-columns">
   <div class="hero-inner">
-    <img class="hero-illust hero-illust-sm" src="assets/img/illust/columns_320.webp" alt="공부법 자료 책 일러스트" width="320" height="320" fetchpriority="high" data-rv>
+    <img class="hero-illust hero-illust-sm" src="assets/brand/cat_sit_ds.svg" alt="공부법 자료 책 일러스트" width="320" height="320" fetchpriority="high" data-rv>
     <span class="hero-eyebrow" data-rv style="--rv-delay:.05s">무료 자료 &amp; 칼럼</span>
     <h2 class="hero-title" data-rv style="--rv-delay:.08s">쌓아온 공부법을<br><span class="hl">전부 무료로</span> 공개합니다</h2>
-    <p class="hero-sub" data-rv style="--rv-delay:.16s">서울대 치대생이 블로그에 기록해 온 공부법·계획법 칼럼과 배포 자료.<br>필요한 글을 골라 바로 읽어보세요.</p>
+    <p class="hero-sub" data-rv style="--rv-delay:.16s">스누코치가 블로그에 기록해 온 공부법·계획법 칼럼과 배포 자료.<br>필요한 글을 골라 바로 읽어보세요.</p>
   </div>
 </section>
 <main class="col-wrap">
@@ -67,9 +67,9 @@
   </div>
   <div class="chip-row" id="chipRow"><button class="chip on" aria-pressed="true" data-cat="all">전체 <span class="cnt">76</span></button><button class="chip cat-navy" aria-pressed="false" data-cat="프로그램 안내"><i class="chip-dot"></i>프로그램 안내 <span class="cnt">5</span></button><button class="chip cat-red" aria-pressed="false" data-cat="내신·시험 전략"><i class="chip-dot"></i>내신·시험 전략 <span class="cnt">17</span></button><button class="chip cat-green" aria-pressed="false" data-cat="과목·교재 가이드"><i class="chip-dot"></i>과목·교재 가이드 <span class="cnt">15</span></button><button class="chip cat-blue" aria-pressed="false" data-cat="공부법·암기"><i class="chip-dot"></i>공부법·암기 <span class="cnt">17</span></button><button class="chip cat-teal" aria-pressed="false" data-cat="시간관리·계획"><i class="chip-dot"></i>시간관리·계획 <span class="cnt">10</span></button><button class="chip cat-gold" aria-pressed="false" data-cat="동기·에세이"><i class="chip-dot"></i>동기·에세이 <span class="cnt">12</span></button><button class="chip cat-gold" aria-pressed="false" data-cat="free"><i class="chip-dot"></i>자료 배포 <span class="cnt">12</span></button></div>
 </div>
-<ul class="post-list">
+<div class="fold" data-fold="1180" data-more="칼럼 76개 모두 보기"><ul class="post-list">
 <li class="post-item" data-cat="공부법·암기" data-free="0" data-title="올타임 전교 1등의 &quot;수업 필기 3원칙&quot; [2026 ver]" data-kw="노트 백지테스트 복습 필기 올타임 전교 1등의 &quot;수업 필기 3원칙&quot; [2026 ver]">
-<a class="post-card" href="https://blog.naver.com/snustudycoach/224227504669" target="_blank" rel="noopener noreferrer" data-rv style="--rv-delay:0.00s">
+<a class="post-card" href="https://blog.naver.com/snustudycoach/224227504669" target="_blank" rel="noopener noreferrer">
   <div class="post-main">
     <div class="post-meta"><span class="post-cat cat-blue">공부법·암기</span></div>
     <div class="post-title">올타임 전교 1등의 &quot;수업 필기 3원칙&quot; [2026 ver]</div>
@@ -78,7 +78,7 @@
   <span class="sr-only">새 탭에서 네이버 블로그 열기</span>
   <span class="post-arr"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
 </a></li><li class="post-item" data-cat="공부법·암기" data-free="0" data-title="새학기 복습, 이 노트 하나로 종결합니다 (주간복습노트 작성법)" data-kw="노트 백지테스트 복습 필기 새학기 복습, 이 노트 하나로 종결합니다 (주간복습노트 작성법)">
-<a class="post-card" href="https://blog.naver.com/snustudycoach/224224671615" target="_blank" rel="noopener noreferrer" data-rv style="--rv-delay:0.05s">
+<a class="post-card" href="https://blog.naver.com/snustudycoach/224224671615" target="_blank" rel="noopener noreferrer">
   <div class="post-main">
     <div class="post-meta"><span class="post-cat cat-blue">공부법·암기</span></div>
     <div class="post-title">새학기 복습, 이 노트 하나로 종결합니다 (주간복습노트 작성법)</div>
@@ -87,7 +87,7 @@
   <span class="sr-only">새 탭에서 네이버 블로그 열기</span>
   <span class="post-arr"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
 </a></li><li class="post-item" data-cat="내신·시험 전략" data-free="0" data-title="📚 중간고사 d-30, 전교 1등이 4주 전부터 한 것 [내신 1.04]" data-kw="내신 📚 중간고사 d-30, 전교 1등이 4주 전부터 한 것 [내신 1.04]">
-<a class="post-card" href="https://blog.naver.com/snustudycoach/224223156489" target="_blank" rel="noopener noreferrer" data-rv style="--rv-delay:0.10s">
+<a class="post-card" href="https://blog.naver.com/snustudycoach/224223156489" target="_blank" rel="noopener noreferrer">
   <div class="post-main">
     <div class="post-meta"><span class="post-cat cat-red">내신·시험 전략</span></div>
     <div class="post-title">📚 중간고사 D-30, 전교 1등이 4주 전부터 한 것 [내신 1.04]</div>
@@ -96,7 +96,7 @@
   <span class="sr-only">새 탭에서 네이버 블로그 열기</span>
   <span class="post-arr"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
 </a></li><li class="post-item" data-cat="공부법·암기" data-free="1" data-title="커뮤니티 14000개 글 중, 🥇최고의 글만 정리했습니다. (커뮤니티 분석서 배포)" data-kw="배포 양식 자료 커뮤니티 14000개 글 중, 🥇최고의 글만 정리했습니다. (커뮤니티 분석서 배포)">
-<a class="post-card" href="https://blog.naver.com/snustudycoach/224198172132" target="_blank" rel="noopener noreferrer" data-rv style="--rv-delay:0.15s">
+<a class="post-card" href="https://blog.naver.com/snustudycoach/224198172132" target="_blank" rel="noopener noreferrer">
   <div class="post-main">
     <div class="post-meta"><span class="post-cat cat-blue">공부법·암기</span><span class="badge-free">자료</span></div>
     <div class="post-title">커뮤니티 14000개 글 중, 🥇최고의 글만 정리했습니다. (커뮤니티 분석서 배포)</div>
@@ -105,7 +105,7 @@
   <span class="sr-only">새 탭에서 네이버 블로그 열기</span>
   <span class="post-arr"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
 </a></li><li class="post-item" data-cat="시간관리·계획" data-free="0" data-title="⏰ 학기 중 시간관리법 종결 [2026 ver]" data-kw="시간관리 ⏰ 학기 중 시간관리법 종결 [2026 ver]">
-<a class="post-card" href="https://blog.naver.com/snustudycoach/224196698368" target="_blank" rel="noopener noreferrer" data-rv style="--rv-delay:0.20s">
+<a class="post-card" href="https://blog.naver.com/snustudycoach/224196698368" target="_blank" rel="noopener noreferrer">
   <div class="post-main">
     <div class="post-meta"><span class="post-cat cat-teal">시간관리·계획</span></div>
     <div class="post-title">⏰ 학기 중 시간관리법 종결 [2026 ver]</div>
@@ -114,7 +114,7 @@
   <span class="sr-only">새 탭에서 네이버 블로그 열기</span>
   <span class="post-arr"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
 </a></li><li class="post-item" data-cat="공부법·암기" data-free="1" data-title="📚 스누코치 비법 노트 1탄 : 고전시가 어휘 특강 (자료 배포)" data-kw="국어 노트 배포 백지테스트 복습 양식 자료 필기 📚 스누코치 비법 노트 1탄 : 고전시가 어휘 특강 (자료 배포)">
-<a class="post-card" href="https://blog.naver.com/snustudycoach/224118722795" target="_blank" rel="noopener noreferrer" data-rv style="--rv-delay:0.25s">
+<a class="post-card" href="https://blog.naver.com/snustudycoach/224118722795" target="_blank" rel="noopener noreferrer">
   <div class="post-main">
     <div class="post-meta"><span class="post-cat cat-blue">공부법·암기</span><span class="badge-free">자료</span></div>
     <div class="post-title">📚 스누코치 비법 노트 1탄 : 고전시가 어휘 특강 (자료 배포)</div>
@@ -123,7 +123,7 @@
   <span class="sr-only">새 탭에서 네이버 블로그 열기</span>
   <span class="post-arr"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
 </a></li><li class="post-item" data-cat="공부법·암기" data-free="0" data-title="&quot;고1 입학 전 이것만은 제발 끝내세요&quot; [학습 로드맵 a to z]" data-kw=" &quot;고1 입학 전 이것만은 제발 끝내세요&quot; [학습 로드맵 a to z]">
-<a class="post-card" href="https://blog.naver.com/snustudycoach/224114386553" target="_blank" rel="noopener noreferrer" data-rv style="--rv-delay:0.00s">
+<a class="post-card" href="https://blog.naver.com/snustudycoach/224114386553" target="_blank" rel="noopener noreferrer">
   <div class="post-main">
     <div class="post-meta"><span class="post-cat cat-blue">공부법·암기</span></div>
     <div class="post-title">&quot;고1 입학 전 이것만은 제발 끝내세요&quot; [학습 로드맵 A to Z]</div>
@@ -132,7 +132,7 @@
   <span class="sr-only">새 탭에서 네이버 블로그 열기</span>
   <span class="post-arr"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
 </a></li><li class="post-item" data-cat="내신·시험 전략" data-free="1" data-title="서울대생의 시험 직전 총정리법 (벼락치기 ai 프롬프트)" data-kw="ai 시험대비 실전 역전 인공지능 서울대생의 시험 직전 총정리법 (벼락치기 ai 프롬프트)">
-<a class="post-card" href="https://blog.naver.com/snustudycoach/224093313422" target="_blank" rel="noopener noreferrer" data-rv style="--rv-delay:0.05s">
+<a class="post-card" href="https://blog.naver.com/snustudycoach/224093313422" target="_blank" rel="noopener noreferrer">
   <div class="post-main">
     <div class="post-meta"><span class="post-cat cat-red">내신·시험 전략</span><span class="badge-free">자료</span></div>
     <div class="post-title">서울대생의 시험 직전 총정리법 (벼락치기 AI 프롬프트)</div>
@@ -141,7 +141,7 @@
   <span class="sr-only">새 탭에서 네이버 블로그 열기</span>
   <span class="post-arr"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
 </a></li><li class="post-item" data-cat="시간관리·계획" data-free="0" data-title="⏰ 10시간 내내 집중력 유지하는 시간 관리법" data-kw="시간관리 집중력 ⏰ 10시간 내내 집중력 유지하는 시간 관리법">
-<a class="post-card" href="https://blog.naver.com/snustudycoach/224071647380" target="_blank" rel="noopener noreferrer" data-rv style="--rv-delay:0.10s">
+<a class="post-card" href="https://blog.naver.com/snustudycoach/224071647380" target="_blank" rel="noopener noreferrer">
   <div class="post-main">
     <div class="post-meta"><span class="post-cat cat-teal">시간관리·계획</span></div>
     <div class="post-title">⏰ 10시간 내내 집중력 유지하는 시간 관리법</div>
@@ -150,7 +150,7 @@
   <span class="sr-only">새 탭에서 네이버 블로그 열기</span>
   <span class="post-arr"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
 </a></li><li class="post-item" data-cat="과목·교재 가이드" data-free="0" data-title="수능 all 1등급, 서울대 경영대생의 사탐 공부법 (내신&amp;수능)" data-kw="내신 모의고사 사탐 사회 사회탐구 수능 정시 수능 all 1등급, 서울대 경영대생의 사탐 공부법 (내신&amp;수능)">
-<a class="post-card" href="https://blog.naver.com/snustudycoach/224066732811" target="_blank" rel="noopener noreferrer" data-rv style="--rv-delay:0.15s">
+<a class="post-card" href="https://blog.naver.com/snustudycoach/224066732811" target="_blank" rel="noopener noreferrer">
   <div class="post-main">
     <div class="post-meta"><span class="post-cat cat-green">과목·교재 가이드</span></div>
     <div class="post-title">수능 ALL 1등급, 서울대 경영대생의 사탐 공부법 (내신&amp;수능)</div>
@@ -159,7 +159,7 @@
   <span class="sr-only">새 탭에서 네이버 블로그 열기</span>
   <span class="post-arr"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
 </a></li><li class="post-item" data-cat="공부법·암기" data-free="0" data-title="내신 1.06 / 수능 1개 틀린, 서울대 의대생의 암기법 총정리" data-kw="내신 모의고사 수능 암기 외우기 정시 내신 1.06 / 수능 1개 틀린, 서울대 의대생의 암기법 총정리">
-<a class="post-card" href="https://blog.naver.com/snustudycoach/224065625278" target="_blank" rel="noopener noreferrer" data-rv style="--rv-delay:0.20s">
+<a class="post-card" href="https://blog.naver.com/snustudycoach/224065625278" target="_blank" rel="noopener noreferrer">
   <div class="post-main">
     <div class="post-meta"><span class="post-cat cat-blue">공부법·암기</span></div>
     <div class="post-title">내신 1.06 / 수능 1개 틀린, 서울대 의대생의 암기법 총정리</div>
@@ -168,7 +168,7 @@
   <span class="sr-only">새 탭에서 네이버 블로그 열기</span>
   <span class="post-arr"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
 </a></li><li class="post-item" data-cat="공부법·암기" data-free="1" data-title="이 ai 명령어 때문에, 영단어 강의는 영원히 사라질 겁니다.[영단어 암기법]" data-kw="ai 단어 암기 영단어 영어 외우기 인공지능 이 ai 명령어 때문에, 영단어 강의는 영원히 사라질 겁니다.[영단어 암기법]">
-<a class="post-card" href="https://blog.naver.com/snustudycoach/223921545268" target="_blank" rel="noopener noreferrer" data-rv style="--rv-delay:0.25s">
+<a class="post-card" href="https://blog.naver.com/snustudycoach/223921545268" target="_blank" rel="noopener noreferrer">
   <div class="post-main">
     <div class="post-meta"><span class="post-cat cat-blue">공부법·암기</span><span class="badge-free">자료</span></div>
     <div class="post-title">이 AI 명령어 때문에, 영단어 강의는 영원히 사라질 겁니다.[영단어 암기법]</div>
@@ -753,23 +753,23 @@
   <span class="sr-only">새 탭에서 네이버 블로그 열기</span>
   <span class="post-arr"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
 </a></li>
-</ul>
+</ul></div>
 <p class="post-empty" id="postEmpty" style="display:none">조건에 맞는 글이 없어요. 다른 키워드로 검색해 보세요.</p>
 <p class="col-note">새 글은 <a href="https://blog.naver.com/snustudycoach" target="_blank" rel="noopener">네이버 블로그</a>에 먼저 올라옵니다.</p>
-</main>
+</main><section class="wrap band"><div class="big band-in"><div><h2 class="big-t">첫 상담은 <span class="hl">무료</span>입니다</h2><p class="big-s">대표가 직접 학습 상태를 진단해 드립니다.</p></div><div class="band-go"><a class="bk" href="https://smore.im/form/r7q2TCOBoc" target="_blank" rel="noopener">무료로 학습 상태 진단받기 →</a><a class="lk" href="coaching.html">학습코칭 안내 바로가기 →</a></div></div></section>
 
 <footer class="site-footer">
   <div class="footer-inner">
     <div class="footer-top">
       <div class="footer-brand">
-        <a class="footer-logo" href="index.html" aria-label="스누코치 홈">
-          <img src="assets/img/logo_black.png" alt="스누코치 로고"></a>
+        <a class="footer-logo" href="index.html" aria-label="스누코치 홈"><span class="lc-wm">스누코치</span></a>
         <p class="footer-tagline">나만의 서울대 멘토와 함께 성장하는 학습코칭</p>
       </div>
       <div class="footer-cols">
         <div class="footer-col">
           <div class="ft-h">메뉴</div>
           <a href="index.html">홈</a>
+          <a href="library.html">자료실</a>
           <a href="coaching.html">학습코칭 안내</a>
           <a href="saenggibu.html">생기부 컨설팅 안내</a>
           <a href="event.html">이벤트</a>
@@ -809,5 +809,5 @@
 
 <script src="assets/js/auth-config.js?v=a5" defer></script>
 <script src="assets/js/site.js?v=v3g" defer></script>
-</body>
+<script src="assets/js/lc-v2.js" defer></script></body>
 </html>

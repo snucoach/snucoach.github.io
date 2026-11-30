@@ -1,0 +1,150 @@
+
+:root{
+  --sp-text:8px;      /* 제목과 바로 딸린 설명 · 아이콘과 글 */
+  --sp-para:16px;     /* 문단과 문단 */
+  --sp-item:16px;     /* 카드와 카드 · 목록의 항목 사이 */
+  --sp-row:24px;      /* 구분선이 있는 목록과 작은 카드의 안쪽 위아래 */
+  --sp-head:28px;     /* 제목 묶음과 아래 내용 */
+  --sp-btn:32px;      /* 내용과 버튼 */
+  --sp-card-y:28px;   /* 큰 카드 안쪽 위아래 */
+  --sp-card-x:22px;   /* 큰 카드 안쪽 좌우 */
+  --sp-group:48px;    /* 같은 주제 안에서 다른 묶음 */
+  --sp-lead:72px;     /* 쪽 머리와 첫 내용 */
+  --sp-sec:120px;     /* 주제가 바뀌는 곳 */
+  --sp-top:56px;      /* 메뉴와 첫 내용 */
+  --sp-end:120px;     /* 마지막 내용과 바닥글 */
+  --sp-side:20px;     /* 글이 긴 화면의 좌우 */
+}
+@media (min-width:600px){:root{--sp-item:20px;--sp-row:26px;--sp-head:32px;--sp-btn:36px;--sp-card-y:32px;--sp-card-x:32px;--sp-group:56px;--sp-lead:80px;--sp-sec:136px;--sp-top:72px;--sp-end:136px;--sp-side:32px}}
+@media (min-width:960px){:root{--sp-para:18px;--sp-item:24px;--sp-row:28px;--sp-head:40px;--sp-btn:40px;--sp-card-y:44px;--sp-card-x:48px;--sp-group:64px;--sp-lead:96px;--sp-sec:168px;--sp-top:88px;--sp-end:168px;--sp-side:40px}}
+
+/* ── 여러 쪽에서 쓰는 것 ── */
+.band.wrap{margin-top:var(--sp-sec);margin-bottom:var(--sp-end)}
+.band .big{padding:var(--sp-card-y) var(--sp-card-x)}
+.band .big-s{margin-top:var(--sp-para)}
+.band .lk{margin-top:var(--sp-para)}
+@media (max-width:959px){.band .bk{margin-top:var(--sp-head)}}
+.ph{padding-top:var(--sp-top)}
+.ph .jump{margin-top:var(--sp-head)}
+.ph-s{margin-top:var(--sp-para)}
+.ph+.sec,.ph+.wrap{margin-top:var(--sp-lead)}
+.sec+.sec{margin-top:var(--sp-sec)}
+.sec-h{margin-bottom:var(--sp-head)}
+.sec-p{margin:calc(var(--sp-para) - var(--sp-head)) 0 var(--sp-head)}
+.sec>.bl{margin-top:var(--sp-btn)}
+.row,.rows-n li{padding-top:var(--sp-row);padding-bottom:var(--sp-row)}
+
+/* ── 홈(첫 화면과 배너 사이는 v3.css) ── */
+.h3-sec+.h3-sec{margin-top:var(--sp-sec)}
+.h3-sec:last-child{margin-bottom:var(--sp-end)}
+.h3-sec>.h3-h{margin-bottom:var(--sp-head)}
+.h3-mh{margin-bottom:var(--sp-head)}
+.h3-mh .h3-h.h3-hs{margin-bottom:var(--sp-text)}
+.h3 .h3-sec>.bl{margin-top:var(--sp-btn)}
+.h3-maps{row-gap:var(--sp-group)}
+.h3-rvs{row-gap:var(--sp-item)}
+.h3-got li:first-child{padding:20px 0}
+@media (max-width:959px){
+  .h3-card{padding:calc(var(--sp-card-y) + 18px) 20px var(--sp-card-y)}      /* 위는 카드 윗선에 걸친 배너의 절반(18px)을 더한다. 좌우는 폰에서 줄바꿈이 나빠져 그대로 */
+  .h3-ch{margin-bottom:var(--sp-item)}
+  .h3-got{margin-bottom:var(--sp-row)}
+  .h3-got li{min-height:72px}
+}
+@media (min-width:960px){.h3-got li{min-height:84px}}
+@media (min-width:960px) and (max-height:680px){.h3-rvs{row-gap:14px}}      /* 낮은 컴퓨터 화면에서는 목록이 짧아, 더 넓히면 온전히 선명한 카드가 한 장도 없는 때가 생긴다(후기목록_검사.mjs) */
+
+/* ── 자료실 ── */
+.p-library .ph+.sec{margin-top:var(--sp-lead)}      /* lc-v2.css 의 52px 을 바꾼다 */
+.lib-maps{row-gap:var(--sp-group)}
+
+/* ── 후기(좌우와 사진 크기는 그대로) ── */
+.p-reviews .hero-reviews .hero-inner{padding-top:var(--sp-top)!important;padding-bottom:var(--sp-group)!important}      /* 앞의 파일(lc-v2.css)이 !important 로 정해 둔 값을 바꾼다 */
+.p-reviews .rv-hilite{padding-bottom:0!important}
+.p-reviews .page-reviews{padding-top:var(--sp-lead);padding-bottom:0}
+.p-reviews .nums-c{margin-top:var(--sp-group);margin-bottom:var(--sp-para)}
+.p-reviews .rv-toolbar{margin-bottom:var(--sp-head)}
+.p-reviews .rv-masonry .rv-col{gap:var(--sp-item)}
+.p-reviews .rv-masonry .rv-card>.rv-zoom{margin-top:23px}      /* 사진 아래(설명 칸 위)를 사진의 위 · 좌우(폰 14 · PC 18)와 같게. 돋보기는 설명 칸 안 같은 자리 */
+@media (min-width:960px){.p-reviews .rv-masonry .rv-card>.rv-zoom{margin-top:27px}}
+.p-reviews .rv-next{margin-top:var(--sp-btn)}
+.p-reviews .mrv{margin-top:var(--sp-group);padding-bottom:0}      /* 선 위 + 선 아래 = 주제가 바뀌는 곳만큼 */
+.p-reviews .mrv-head{padding-top:var(--sp-lead);margin-bottom:var(--sp-head)}
+.p-reviews .mrv-rules,.p-reviews .mrv .auth-msg{margin-bottom:var(--sp-row)}
+
+/* ── 칼럼 ── */
+.p-columns .hero-columns .hero-inner{padding-top:var(--sp-top)!important;padding-bottom:calc(var(--sp-lead) - 32px)!important}      /* 아래에 이미 있는 32px(설명의 아래 20 · 목록의 위 12)을 뺀다 */
+.p-columns .col-wrap{padding-bottom:0}
+.p-columns .col-search{margin-bottom:var(--sp-para)}
+.p-columns .post-list{gap:var(--sp-item);margin-top:var(--sp-head)}
+.p-columns .post-card{padding-top:var(--sp-row);padding-bottom:var(--sp-row)}
+.p-columns .fold-btn{margin-top:var(--sp-btn)}
+.p-columns .col-note{margin:var(--sp-btn) 0 0}
+
+/* ── 이벤트 ── */
+.rcs{row-gap:var(--sp-item)}
+@media (max-width:959px){.rc{padding-top:var(--sp-card-y);padding-bottom:var(--sp-card-y)}}
+@media (min-width:960px){.rcs-2{column-gap:var(--sp-item)}.rc{padding-top:var(--sp-card-y);padding-bottom:var(--sp-card-y)}}
+@media (min-width:600px){.rc{padding-left:var(--sp-card-x);padding-right:var(--sp-card-x)}}      /* 폰은 줄바꿈이 늘어 그대로 */
+.rc-ic{margin-bottom:var(--sp-para)}
+.rc-d{margin-top:var(--sp-para);margin-bottom:var(--sp-row)}
+.rc .rc-m{margin-top:var(--sp-row);row-gap:12px}
+.plan-foot{margin:var(--sp-head) auto 0!important}      /* lc-v2.css 가 !important 로 위를 22px, 좌우를 0으로 정해 값이 안 먹고 왼쪽으로 치우쳤다 */
+
+/* ── 생기부 ── */
+.p-saenggibu .hero-saenggibu .hero-inner{padding-top:var(--sp-top);padding-bottom:0}
+.p-saenggibu .hero-cta-row,.p-saenggibu .anchor-lead{margin-top:var(--sp-btn)}
+.p-saenggibu .anchor-nav{margin-top:var(--sp-para)}
+.p-saenggibu .sg-sec .sec-inner{padding-top:var(--sp-sec);padding-bottom:0}
+.p-saenggibu .sg-sec .sec-eyebrow{margin-top:0}
+.p-saenggibu .sg-lead{margin-bottom:var(--sp-group)}
+.p-saenggibu .sg-lead+*{margin-top:0}
+.p-saenggibu .proc-list{gap:var(--sp-item)}
+.p-saenggibu .proc-step{padding-top:var(--sp-row);padding-bottom:var(--sp-row)}
+.p-saenggibu .plan-grid{gap:var(--sp-item)}
+@media (max-width:779px){.p-saenggibu .plan-card+.plan-best{margin-top:10px}}      /* 위로 10px 나온 BEST 배지가 앞 카드에 붙지 않게 */
+.p-saenggibu .sg-point,.p-saenggibu .plan-ask-box{margin-top:var(--sp-head);padding-top:var(--sp-row);padding-bottom:var(--sp-row)}
+.p-saenggibu .proof-stats{gap:var(--sp-item);margin-bottom:0}
+.p-saenggibu .big-tx .bk{margin-top:var(--sp-head)!important}
+.p-saenggibu .big-f{margin-top:var(--sp-para)}
+.p-saenggibu .sec-q{margin-top:var(--sp-sec);margin-bottom:var(--sp-head)}
+@media (max-width:959px){.p-saenggibu .big-sg .rc-m{margin-top:var(--sp-head);padding-top:var(--sp-row);row-gap:12px}}
+
+/* ── 공지(글이 길어 문단 사이를 넓히고, 폰에서는 글의 좌우도 넓힌다. 표 그림의 크기는 그대로) ── */
+.p-notice .hero-notice .hero-inner{padding-top:var(--sp-top);padding-bottom:var(--sp-top)}
+.p-notice .page-notice{padding-top:0;padding-bottom:calc(var(--sp-end) - var(--sp-para))}      /* 마지막 문단의 아래 간격을 뺀다 */
+.p-notice .nb-image{margin-bottom:var(--sp-para)}
+@media (max-width:599px){.p-notice .page-notice{padding-left:var(--sp-side);padding-right:var(--sp-side)}.p-notice .page-notice .nb-image{margin-left:calc(14px - var(--sp-side));margin-right:calc(14px - var(--sp-side))}}
+.p-notice .notice-section{margin-top:var(--sp-lead);margin-bottom:var(--sp-head)}
+.p-notice .nb-text{margin-top:0;margin-bottom:var(--sp-para);padding-top:0;padding-bottom:0}
+.p-notice .nb-text.nb-empty{height:0;min-height:0;margin:0;overflow:hidden}
+.p-notice .nb-divider{margin-top:var(--sp-group);margin-bottom:var(--sp-group)}
+
+/* ── 상세 안내(이어지는 긴 그림 사이는 벌리지 않는다) ── */
+.p-coaching .hero-coaching .hero-inner{padding-top:var(--sp-top);padding-bottom:0}
+.p-coaching .anchor-lead{margin-top:var(--sp-btn)}
+.p-coaching .anchor-nav{margin-top:var(--sp-para)}
+.p-coaching .kakao-tip-sec{margin-top:var(--sp-lead)}
+.p-coaching .kakao-tip-sec .zip-q{margin-bottom:var(--sp-para)}
+.p-coaching .kakao-tip-sec .bl{margin-bottom:var(--sp-lead)}
+.p-coaching .fc-inner{padding-bottom:var(--sp-end)}
+@media (min-width:960px){.p-coaching .kakao-tip-sec+.img-flow{padding-top:0}}      /* 위에 이미 --sp-lead 가 있다 */
+.p-coaching .fc-sub,.p-coaching .fc-cta-row{margin-bottom:var(--sp-btn)}
+.p-coaching .fc-faq{row-gap:var(--sp-para);margin-bottom:var(--sp-head)}
+
+/* ── 404 ── */
+.p-404 .hero-404 .hero-inner{padding-top:var(--sp-top);padding-bottom:var(--sp-end)}
+.p-404 .e404-links{margin-top:var(--sp-btn);gap:var(--sp-para)}
+
+/* ── 정시 계산기 ── */
+.p-jungsi .jc-hero{padding-top:var(--sp-top);padding-bottom:var(--sp-group)}
+.p-jungsi .jc-copy p{margin-top:var(--sp-para)}
+.p-jungsi .steps3{margin-top:var(--sp-head)}
+.p-jungsi .steps-grid{padding-top:var(--sp-group);row-gap:var(--sp-item)}
+.p-jungsi .steps-grid>section>.card{padding-top:var(--sp-card-y);padding-bottom:var(--sp-card-y)}
+.p-jungsi .steps-grid{padding-bottom:var(--sp-group)}
+.p-jungsi .sum .big{position:static;border:0;border-radius:0;background:none;padding:0}      /* lc-v2.css 의 큰 카드(.big) 모양이 이름이 같은 점수에 적용되던 것 */
+.p-jungsi .ulist{row-gap:var(--sp-item)}
+.p-jungsi .conv.note{margin-top:0;padding-left:0}      /* 이름이 같은 공통 .note 규칙(위 20px · 왼쪽 18px)이 적용되던 것 */
+.p-jungsi .presets{margin-top:var(--sp-head)}
+.p-jungsi .go{margin-top:var(--sp-btn)}
+.p-jungsi .foot{padding-top:var(--sp-group);padding-bottom:var(--sp-end)}
