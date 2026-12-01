@@ -522,6 +522,9 @@
         return answer !== "";
       },
       read: () => Object.fromEntries(items.map((i) => [i.dataset.agree, i.checked])),
+      // 고른 값을 알 수 없을 때: 모두 비우고 처음부터 다시 고르게 한다(선택 항목을 빼면 다시 묻는다)
+      reset() { [all, ...items].forEach((i) => { i.checked = false; }); offered = false; },
+      lock(on) { [all, ...items].forEach((i) => { i.disabled = on; }); },
       validate() {
         const v = this.read();
         const missing = !v.age ? "만 14세 이상인지 확인해 주세요." : !v.terms || !v.privacy ? "필수 약관에 동의해 주세요." : "";
@@ -553,11 +556,12 @@
     });
   }
 
-  // ── 보던 지도로 돌아가기: 우리 지도 네 개만 허용한다 ──
+  // ── 보던 곳으로 돌아가기: 우리 지도 네 개와 코칭 멤버(member.html)만 허용한다 ──
   // 메일 인증이나 문자 인증을 거치면 주소의 next 가 사라지므로, 지도 주소와 시각만 이 브라우저에 2시간 둔다.
   // 저장된 값도 쓰기 전에 다시 확인한다. 글이나 회원 정보는 저장하지 않는다.
   const MAP_RETURN = "snucoach-map-return";
-  const MAP_PATH = /^map\/(?:baekji|bimunhak|jikjeon|suhak)\/(?:index\.html)?(?:#[A-Za-z0-9_-]{1,40})?$/;
+  const MEMBER_PAGE = "member.html";
+  const MAP_PATH = /^(?:member\.html|map\/(?:baekji|bimunhak|jikjeon|suhak)\/(?:index\.html)?(?:#[A-Za-z0-9_-]{1,40})?)$/;
   const mapReturn = {
     here: () => ((location.pathname.match(/\/(map\/[a-z]+\/(?:index\.html)?)$/) || [])[1] || "") + location.hash,
     save(path) { if (MAP_PATH.test(path || "")) tryDo(() => localStorage.setItem(MAP_RETURN, JSON.stringify({ path, at: Date.now() }))); },
@@ -1128,6 +1132,20 @@
     const s = await adStatus(user);
     return s && s.state === "new" && s.agreed === agreed ? s : null;
   }
+  // 가입 마무리에서 고른 값(동의 · 거절)을 저장하고, 다시 읽은 서버의 값이 같을 때만 그 상태를 돌려준다. 확인하지 못하면 null.
+  // found 는 방금 읽은 서버의 값이다. 같으면 저장하지 않는다(응답만 끊긴 뒤 다시 시도해도 기록이 늘지 않는다).
+  // 다만 확인하지 못한 저장과 다른 값을 골랐다면, 그 저장이 늦게 끝나 뒤집지 않도록 값이 같아도 한 번 보낸다.
+  // 서버는 같은 회원의 저장을 차례로 처리하고, 같은 값이면 줄을 더하지 않는다. 이 기억은 열린 화면에만 있다.
+  const adUnsure = new Set();
+  async function adConfirm(user, found, agreed, version) {
+    if (!found || found.state !== "new") return null;
+    if (found.agreed === agreed && !adUnsure.has(!agreed)) return found;
+    const saved = await adSave(user, agreed, version);
+    if (saved) { adUnsure.clear(); return saved; }
+    adUnsure.add(agreed);
+    const again = await adStatus(user);
+    return again && again.state === "new" && again.agreed === agreed && !adUnsure.has(!agreed) ? again : null;
+  }
   // 메일 인증 전에 같은 이메일로 다시 가입하면 Auth 가 나중 선택을 저장하지 않는다. 같은 브라우저에서는 마지막 선택이
   // 거절이었다는 것만 계정 ID 로 기억했다가, 그 계정으로 로그인하면 가입할 때 저장된 동의를 끈다. 이 기억으로 동의를 켜지는 않는다.
   // 본인이 나중에 마이페이지에서 켠 동의(at_signup 이 아님)는 끄지 않는다. 다른 기기에서 다시 가입한 경우는 알 수 없다.
@@ -1244,8 +1262,14 @@
     prof.fill({ ...profile, name: profile.name || String(meta.name || meta.full_name || "").slice(0, 20) });
     show(card);
     focusEl($("#onboardTitle"));
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
+    // 새로고침한 뒤 브라우저가 되살린 체크는 이번에 고른 값이 아니다
+    consent.reset();
+    const button = $('button[type="submit"]', form);
+    const label = button.textContent;
+    let saving = false;
+    let retry = false;
+    let known = { at: adNow ? adNow.at : undefined, done: false }; // 이 화면이 마지막으로 본 서버의 값
+    const finish = async () => {
       msg(out, "");
       const bad = [prof.validate(), consent.validate()].find(Boolean); // 오류는 모두 표시하고 첫 칸으로 이동
       if (bad) { focusEl(bad); return; }
@@ -1253,18 +1277,46 @@
       const p = prof.read();
       const c = consent.read();
       const now = new Date().toISOString(); // 서버가 자기 시각으로 바꿔 기록한다
-      // 새 회원은 새 기록에, 기존 회원은 예전 칸에 저장한다. 어느 쪽인지 모르면 광고 선택을 저장하지 않는다(동의한 것이 아니다).
-      const adsNew = pvActive || !!(adNow && adNow.state === "new");
-      const adsOld = !adsNew && !!adNow;
-      const row = { ...p, ...(adsOld ? { marketing_opt_in: c.marketing } : {}), terms_agreed_at: now, privacy_agreed_at: now, age_confirmed_at: now };
-      // 번호를 받은 화면에서만 문자 수신 동의를 함께 기록한다(체크 한 번 = 이메일·문자)
-      if (adsOld && hasCol(p, "phone") && hasCol(profile, "marketing_sms_opt_in")) row.marketing_sms_opt_in = c.marketing;
-      await busy($('button[type="submit"]', form), "저장하는 중…", async () => {
-        // 새 회원의 선택. 저장하지 못해도 가입 마무리는 이어 가고, 고른 값이 아니라 다시 읽은 서버의 값만 쓴다(모르면 null).
-        if (adsNew) adNow = await adSave(user, c.marketing, consent.version()) || await adStatus(user);
-        const { data, error } = await sb().from("profiles").update(row).eq("id", user.id).select().maybeSingle();
+      consent.lock(true);
+      await busy(button, "저장하는 중…", async () => {
+        const fail = (text) => { retry = true; msg(out, text || "저장하지 못했어요. 다시 시도해 주세요."); };
+        const [{ data: fresh }, found] = await Promise.all([sb().from("profiles").select("*").eq("id", user.id).maybeSingle(), adStatus(user)]);
+        if (!fresh || !found) { fail(); return; }
+        // 새 회원은 새 기록에, 기존 회원은 예전 칸에 저장한다. 어느 쪽인지 모르면 이어 가지 않는다.
+        const adsNew = pvActive || found.state === "new";
+        const done = isComplete(fresh);
+        const elsewhere = done !== known.done; // 다른 화면에서 가입을 마쳤거나, 이 화면의 저장이 응답 없이 끝남
+        // 이 화면에서 보낸 저장이 늦게 확인된 것은 다른 화면의 변경으로 보지 않는다
+        const changed = elsewhere || (known.at !== undefined && found.at !== known.at && !adUnsure.has(found.agreed));
+        known = { at: found.at, done };
+        // 다른 화면에서 선택이 바뀌었으면 덮어쓰지 않고 약관을 다시 고르게 한다
+        if (changed && (adsNew ? found.agreed : oldAdOn(fresh)) !== c.marketing) {
+          consent.reset();
+          $(".consent-more", $("#obConsent")).open = true;
+          msg(out, "다른 화면에서 선택이 바뀌었어요. 약관을 다시 골라 주세요.");
+          return;
+        }
+        // 고른 값(동의 · 거절)이 저장된 것을 서버에서 확인한 뒤에만 이어 간다
+        if (adsNew) {
+          const saved = await adConfirm(user, found, c.marketing, consent.version());
+          if (!saved) { fail(); return; }
+          adNow = saved;
+          known.at = saved.at;
+        } else adNow = found;
+        // 다른 화면에서 이미 가입을 마쳤으면 회원 정보는 덮어쓰지 않는다
+        const row = done ? {} : { ...p, terms_agreed_at: now, privacy_agreed_at: now, age_confirmed_at: now };
+        if (!adsNew) {
+          row.marketing_opt_in = c.marketing;
+          // 번호를 받은 화면에서만 문자 수신 동의를 함께 기록한다(체크 한 번 = 이메일·문자)
+          if (hasCol(p, "phone") && hasCol(fresh, "marketing_sms_opt_in")) row.marketing_sms_opt_in = c.marketing;
+          // 거절했는데 문자 동의가 남아 있으면 함께 끈다(새 회원의 예전 칸은 바꾸지 않는다)
+          if (!c.marketing && fresh.marketing_sms_opt_in === true) row.marketing_sms_opt_in = false;
+        }
+        const { data, error } = Object.keys(row).length
+          ? await sb().from("profiles").update(row).eq("id", user.id).select().maybeSingle() : { data: fresh };
         if (isPhoneFormatErr(error) && prof.phoneError(PHONE_INVALID)) return;
-        if (error || !data) { msg(out, error ? errText(error) : "회원 정보를 찾지 못했습니다. 카카오톡 채널로 문의해 주세요."); return; }
+        if (error || !data) { fail(error ? errText(error) : "회원 정보를 찾지 못했습니다. 카카오톡 채널로 문의해 주세요."); return; }
+        if (!adsNew && (data.marketing_opt_in !== c.marketing || (!c.marketing && oldAdOn(data)))) { fail(); return; }
         show(card, false);
         await afterPhone(user, data, pv, "", () => {
           if (!data.marketing_opt_in && mapReturn.go()) return;   // 수신 동의 처리 결과를 알려야 하면 아래 화면에서 알린다
@@ -1280,13 +1332,24 @@
             actions.append(a);
             $("#authMsg").append(actions);
           } else if (mapReturn.read()) {
-            const a = Object.assign(document.createElement("a"), { className: "btn btn-primary btn-sm", href: mapReturn.read(), textContent: "보던 지도로 돌아가기" });
+            const a = Object.assign(document.createElement("a"), { className: "btn btn-primary btn-sm", href: mapReturn.read(), textContent: mapReturn.read() === MEMBER_PAGE ? "코칭 멤버로 돌아가기" : "보던 지도로 돌아가기" });
             const actions = Object.assign(document.createElement("div"), { className: "msg-actions" });
             actions.append(a);
             $("#authMsg").append(actions);
           }
         });
       });
+    };
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (saving) return; // 단추를 연달아 눌러도 한 번만
+      saving = true;
+      retry = false;
+      try { await finish(); } finally {
+        saving = false;
+        consent.lock(false);
+        button.textContent = retry ? "다시 시도" : label;
+      }
     });
   }
 
@@ -1653,8 +1716,34 @@
         r.profile_completed ? "완료" : "전", r.last_sign_in_at ? fmtDateTime(r.last_sign_in_at) : "",
       ])));
 
+    adminRecruit();
     adminAlerts();
     adminReviews();
+  }
+
+  // 관리자: 모집 문자 목록(보기만 한다). 누구를 넣을지는 서버가 정한다. DB: sql/13_recruit_list.sql
+  // 번호는 이 표에 글자로만 보여 주고, 브라우저 저장소 · 주소 · 콘솔에 남기지 않는다.
+  async function adminRecruit() {
+    const box = $("#admRecruit");
+    if (!box) return; // 브라우저에 남은 옛 화면
+    const { data, error } = await sb().rpc("admin_recruit_list");
+    show(box);
+    if (error || !Array.isArray(data)) {
+      msg($("#rcMsg"), error && error.code === "PGRST202" ? "모집 문자 목록을 아직 쓸 수 없습니다." : "모집 문자 목록을 불러오지 못했습니다.");
+      return;
+    }
+    const body = $("#rcRows");
+    const cols = [
+      ["이름", (r) => r.name],
+      ["휴대전화", (r) => fmtPhone(r.phone)],
+      ["구분", (r) => r.member_type],
+      ["학년", (r) => r.grade],
+      ["동의한 때", (r) => fmtDateTime(r.agreed_at)],
+    ];
+    drawHead(body, cols);
+    drawRows(body, cols, data, "목록에 있는 회원이 없습니다.");
+    $("#rcCount").textContent = `${data.length.toLocaleString("ko-KR")}명`;
+    show($("#rcBody"));
   }
 
   // 관리자: 목표 대학 입시 정보 알림 신청
@@ -2258,7 +2347,9 @@
   // 로그아웃했거나 회원이 바뀌었으면 error 가 아니라 signed-out 을 준다(error 면 지도가 열린 글을 그대로 둔다).
   let textMember = "";   // 지금 화면에 열린 글을 받은 회원
   const savedMember = () => tryDo(() => JSON.parse(storage.getItem(STORAGE_KEY)).user.id, "") || "";
-  async function readText(file) {
+  // 로그인한 회원의 토큰을 한 번만 읽어, 보기만 하는 서버 함수 하나를 부른다.
+  // 답을 받았으면 { got, status, member }, 로그인이 없거나 바뀌었으면 { state } 를 준다.
+  async function memberRead(name, body) {
     const had = !!savedMember();
     let r = null;
     try { r = await sb().auth.getSession(); } catch (e) { r = { data: {}, error: e }; }
@@ -2272,18 +2363,24 @@
     let got = null;
     let status = 0;
     try {
-      const answer = await fetch(CFG.url.replace(/\/+$/, "") + "/rest/v1/rpc/map_page_read", {
+      const answer = await fetch(CFG.url.replace(/\/+$/, "") + "/rest/v1/rpc/" + name, {
         method: "POST", signal: stopper.signal, cache: "no-store", credentials: "omit", redirect: "error",
         headers: { apikey: CFG.key, Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" },
-        body: JSON.stringify({ p_file: String(file) }),
+        body: JSON.stringify(body),
       });
       status = answer.status;
       if (answer.ok) got = await answer.json();
     } catch (e) { /* 아래에서 모른다고 답한다 */ } finally { clearTimeout(timer); }
     if (savedMember() !== session.user.id) return { state: "signed-out" };   // 기다리는 동안 로그아웃하거나 회원이 바뀜
     if (status === 401) return { state: "signed-out", expired: true };
+    return { got, status, member: session.user.id };
+  }
+  async function readText(file) {
+    const r = await memberRead("map_page_read", { p_file: String(file) });
+    if (r.state) return r;
+    const got = r.got;
     if (got && got.state === "ok") {
-      return got.parts && typeof got.parts === "object" ? { state: "ok", parts: got.parts, member: session.user.id } : { state: "error" };
+      return got.parts && typeof got.parts === "object" ? { state: "ok", parts: got.parts, member: r.member } : { state: "error" };
     }
     return { state: got && typeof got.state === "string" ? got.state : "error" };
   }
@@ -2309,7 +2406,40 @@
     }
   });
 
-  window.SnucoachAuth = { ok: !problem && libOk, alerts, reviews, texts };
+  // ── 코칭 멤버(member.html) ──
+  // 볼 수 있는지와 무엇을 볼지는 서버(coach_member · coach_open)만 정한다. 받은 답을 브라우저에 저장하지 않는다.
+  async function coachAsk(name, body) {
+    const r = await memberRead(name, body);
+    const out = r.state ? r : r.got && typeof r.got.state === "string" ? r.got
+      : { state: r.status === 403 || r.status === 404 ? "closed" : "error" };   // 서버가 막았거나(90번) 함수가 없다
+    if (["signed-out", "onboarding", "phone"].includes(out.state)) mapReturn.save(MEMBER_PAGE);   // 할 일을 마치면 이 페이지로 돌아온다
+    else if (out.state !== "error" && mapReturn.read() === MEMBER_PAGE) mapReturn.clear();
+    return out;
+  }
+  const coach = {
+    member: savedMember,
+    account() { // 계정을 잘못 고르지 않게 로그인한 본인에게만 보여 줄 이름
+      const u = tryDo(() => JSON.parse(storage.getItem(STORAGE_KEY)).user, null) || {};
+      return u.email || `${PROVIDER_NAMES[u.app_metadata && u.app_metadata.provider] || "이메일 없는"} 계정`;
+    },
+    read: () => coachAsk("coach_member", {}),
+    open: (id) => coachAsk("coach_open", { p_item: String(id) }),
+    // 이 탭에서 로그인 상태가 바뀌었을 때(자동 갱신에 실패해 로그인이 풀린 경우 등). 라이브러리가 잠근 동안 부르지 않게 늦춘다
+    watch(fn) { if (!problem && libOk) sb().auth.onAuthStateChange(() => setTimeout(fn, 0)); },
+    // 이 브라우저에서만 로그아웃하고 다시 로그인한다. 로그인이 남았으면 옮기지 않는다.
+    // 라이브러리는 로그인을 갱신하지 못하면 저장된 로그인을 다시 읽어, 그 사이 다른 탭에서 로그인한 회원을 로그아웃할 수 있다.
+    // 그래서 오래 걸릴 수 있는 갱신을 먼저 끝내고, 단추를 누른 회원(member)이 그대로인지 본 다음 바로 로그아웃한다.
+    // 로그아웃 요청을 보낸 뒤 다른 탭에서 로그인하는 짧은 틈까지 막지는 못한다(그 회원은 다시 로그인해야 할 수 있다).
+    async leave(member, page = "login.html") {
+      const { error: waitError } = await sb().auth.getSession();
+      if (savedMember() && (savedMember() !== member || waitError)) throw waitError || new Error("changed");
+      const { error } = savedMember() ? await sb().auth.signOut({ scope: "local" }) : {};
+      if (savedMember()) throw error || new Error("signed-in");
+      location.replace((page === "signup.html" ? page : "login.html") + "?next=" + MEMBER_PAGE);
+    },
+  };
+
+  window.SnucoachAuth = { ok: !problem && libOk, alerts, reviews, texts, coach };
   if (!PAGE) return; // 회원 페이지가 아니면(대학 라인 잡기 등) 도구만 내놓고 끝
 
   if (problem === "missing") { stop("회원 기능을 준비하고 있습니다. 문의는 카카오톡 채널로 부탁드립니다.", "info"); return; }

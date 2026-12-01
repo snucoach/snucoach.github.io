@@ -1,0 +1,86 @@
+/* 코칭 멤버. 흰 바탕과 얇은 검은 선, 남색은 링크와 초점에만. 여백은 lc-space.css 의 값(--sp-…)을 쓴다 */
+.cm{--line:#E1E1EA;--sub:#62626E;display:block;max-width:640px;min-height:calc(100vh - 220px);margin:0 auto;padding:var(--sp-top) var(--sp-side) var(--sp-end);box-sizing:border-box;color:#363636;word-break:keep-all;overflow-wrap:break-word}
+.cm *{box-sizing:border-box}
+.cm [hidden]{display:none!important}
+.cm :is(h1,h2,h3,p,dl,dd){margin:0}
+.cm :is(h1,.cm-frame p):focus{outline:0}
+.cm :is(h1,h2,h3){color:#111;letter-spacing:-.04em;text-wrap:balance}
+.cm a:focus-visible,.cm button:focus-visible{outline:3px solid #0F0F70;outline-offset:3px;border-radius:12px}
+
+/* 안내 한 가지만 있는 화면 */
+.cm-one{text-align:center}
+.cm-one>img{display:block;width:auto;height:132px;margin:0 auto var(--sp-head);mix-blend-mode:multiply}
+.cm-one h1{font-size:26px;font-weight:800;line-height:1.35}
+.cm .cm-s{max-width:26em;margin:var(--sp-para) auto 0;font-size:16px;line-height:1.7;letter-spacing:-.025em}
+.cm-s>span,.cm-nb{display:inline-block}
+.cm-one .bl{width:100%;max-width:360px;margin:var(--sp-group) auto 0;font-weight:700}
+.cm-links{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-text) var(--sp-row);margin-top:var(--sp-item)}
+.cm-lk{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:#0F0F70;font:inherit;font-size:15px;font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.cm-lk:disabled{color:var(--sub);cursor:default}
+
+/* 지금 로그인한 계정 */
+.cm-me{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-text);max-width:360px;margin:var(--sp-group) auto 0;padding-top:var(--sp-row);border-top:1px solid var(--line);text-align:left}
+.cm-me dl{flex:1 1 100%;min-width:0}
+.cm-me dt{font-size:14px;line-height:1.5;color:var(--sub)}
+.cm .cm-me dd{margin-top:2px;font-size:15px;font-weight:600;line-height:1.5;color:#212121;overflow-wrap:anywhere}
+.cm-out{max-width:none;margin-top:var(--sp-lead)}
+
+.cm-fail{text-align:center}
+
+/* 자료 */
+.cm-top{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--sp-item)}
+.cm-top>div{min-width:0;padding-bottom:var(--sp-text)}
+.cm-top h1{font-size:28px;font-weight:800;line-height:1.3}
+.cm .cm-when{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:var(--sp-text);font-size:16px;line-height:1.6;letter-spacing:-.025em}
+.cm-when b{font-weight:700;color:#111}
+.cm-top img{display:block;flex:none;width:auto;height:112px;mix-blend-mode:multiply}
+.cm-say{font-size:15px;font-weight:600;line-height:1.6;color:#0F0F70;text-wrap:balance}
+.cm .cm-fail:not(:empty){margin-top:var(--sp-row)}
+#cmSay:not(:empty){position:fixed;z-index:50;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));width:max-content;max-width:min(440px,calc(100% - 2*var(--sp-side)));padding:14px 20px;border:1.5px solid #111;border-radius:14px;background:#fff;color:#111;text-align:center;transform:translateX(-50%)}
+.cm .cm-none{margin-top:var(--sp-group);font-size:16px;line-height:1.7}
+.cm-group{margin-top:var(--sp-group)}
+.cm-group:not([hidden])~.cm-group{margin-top:var(--sp-lead)}
+.cm .cm-group h2{display:flex;align-items:center;gap:12px;margin-bottom:var(--sp-item);font-size:21px;font-weight:700;line-height:1.35}
+.cm-group h2 img{flex:none;width:40px;height:40px;object-fit:contain;mix-blend-mode:multiply}
+.cm-box{border:1.5px solid #111;border-radius:20px;background:#fff;overflow:hidden}
+.cm-box h3{padding:var(--sp-row) var(--sp-card-x) var(--sp-text);font-size:15px;font-weight:700;line-height:1.5;color:var(--sub);letter-spacing:-.02em}
+.cm-box button+h3{border-top:1px solid #111}
+.cm-item{display:flex;align-items:center;gap:var(--sp-item);width:100%;min-height:80px;padding:calc(var(--sp-item) + 6px) var(--sp-card-x);border:0;background:#fff;color:#212121;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cm-item+.cm-item{border-top:1px solid var(--line)}
+.cm-item span{flex:1;min-width:0}
+.cm-item b{display:block;font-size:17px;font-weight:600;line-height:1.5;letter-spacing:-.03em;color:#111}
+.cm-item small{display:block;margin-top:2px;font-size:14px;line-height:1.6;letter-spacing:-.025em;color:var(--sub);text-wrap:pretty}
+.cm-item svg{flex:none;color:#111}
+.cm-item:active{background:#F7F7F9}
+/* 분석서: 지난 호 펼치기 */
+.cm-more{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-item);width:100%;min-height:60px;padding:14px var(--sp-card-x);border:0;border-top:1px solid var(--line);background:#fff;color:#0F0F70;font:inherit;font-size:15px;font-weight:600;letter-spacing:-.025em;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cm-more svg{flex:none;transform:rotate(90deg)}
+.cm-more[aria-expanded=true] svg{transform:rotate(-90deg)}
+.cm-more:active{background:#F7F7F9}
+/* 영상: 16:9. 틀의 둥근 모서리에 맞춰 잘린다 */
+.cm-frame{position:relative;aspect-ratio:16/9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#111;color:#fff;text-align:center}
+.cm-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.cm-frame p{font-size:15px;line-height:1.6}
+.cm-retry{min-height:44px;padding:0 18px;border:1.5px solid #fff;border-radius:12px;background:none;color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.cm .cm-retry:focus-visible{outline-color:#fff}
+.cm-vt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px var(--sp-row);padding:calc(var(--sp-item) + 4px) var(--sp-card-x) 12px}
+.cm-vt span{min-width:0}
+.cm-vt b{display:block;font-size:17px;font-weight:600;line-height:1.5;letter-spacing:-.03em;color:#111}
+.cm-vt small{display:block;margin-top:2px;font-size:14px;line-height:1.6;letter-spacing:-.025em;color:var(--sub)}
+.cm-vt p{font-size:14px;line-height:1.6;letter-spacing:-.025em;color:var(--sub)}
+.cm-vt .cm-lk{font-size:14px}
+.cm-video+.cm-item,.cm-video+.cm-video{border-top:1px solid var(--line)}
+.cm-watch[aria-busy=true]{opacity:.45;cursor:default}
+.cm-item[aria-busy=true]{cursor:default}
+.cm-item[aria-busy=true] :is(b,svg){opacity:.45}
+.cm :is(.cm-item,.cm-more):focus-visible{outline-offset:-5px;border-radius:18px}
+@media(hover:hover){.cm-item:hover b{text-decoration:underline;text-underline-offset:4px}}
+
+@media(max-width:340px){.cm-top img{height:92px}}
+@media(min-width:960px){
+  .cm{max-width:840px}
+  .cm-one>img{height:172px}.cm-one h1{font-size:36px}.cm .cm-s{font-size:17px}
+  .cm-top h1{font-size:40px}.cm .cm-when{font-size:18px}.cm-top img{height:168px}
+  .cm .cm-group h2{font-size:26px}.cm-group h2 img{width:52px;height:52px}
+  .cm-box{border-radius:24px}.cm-item{min-height:88px}:is(.cm-item,.cm-vt) b{font-size:18px}:is(.cm-item,.cm-vt) small{font-size:15px}.cm-more{font-size:16px}.cm-box h3{font-size:16px}
+}

@@ -64,6 +64,19 @@
         </div>
         <p class="auth-note" id="admCount" aria-live="polite"></p>
       </div>
+      <div class="adm-section" id="admRecruit" hidden>
+        <h2 class="adm-h2" style="margin-bottom:20px">모집 문자 목록</h2>
+        <div class="auth-msg" id="rcMsg" role="alert" hidden></div>
+        <div id="rcBody" hidden>
+          <div class="adm-table-wrap">
+            <table class="adm-table" style="min-width:0">
+              <thead><tr><th scope="col">이름</th><th scope="col">휴대전화</th><th scope="col">구분</th><th scope="col">학년</th><th scope="col">동의한 때</th></tr></thead>
+              <tbody id="rcRows"></tbody>
+            </table>
+          </div>
+          <p class="auth-note" id="rcCount"></p>
+        </div>
+      </div>
       <div class="adm-section" id="admAlerts" hidden>
         <h2 class="adm-h2">목표 대학 입시 정보 알림 신청</h2>
         <div class="auth-msg" id="alMsg" role="alert" hidden></div>
@@ -186,6 +199,6 @@
 <script src="assets/js/auth-config.js?v=a8" defer></script>
 <script src="assets/js/site.js?v=v3g" defer></script>
 <script src="assets/vendor/supabase-js-2.117.2.js" defer></script>
-<script src="assets/js/auth.js?v=a8" defer></script>
+<script src="assets/js/auth.js?v=a11" defer></script>
 </body>
 </html>
