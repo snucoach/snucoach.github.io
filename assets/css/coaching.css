@@ -232,3 +232,20 @@
   .kc-n4,.kc-n0{grid-column:1/-1}.kc-pg:not(.kc-n4,.kc-n0) .kc-big3{grid-template-columns:repeat(2,minmax(0,1fr))}.kc-pg:not(.kc-n4,.kc-n0) .kc-big3 li:last-child{grid-column:1/-1}.kc-pg:not(.kc-n4,.kc-n0) .kc-ck{grid-template-columns:minmax(0,1fr)}
   .kc-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-inline:0;padding-inline:0;overflow:visible}
 }
+
+/* 2026-12-01 첫머리 여백(정원님: 「여백을 좀 넣어라 제발」). 글자 크기는 그대로, 첫머리의 간격만 넓힌다 */
+.kc-hero .kc-rc{margin-bottom:48px}
+.kc .kc-hero>.kc-hand{line-height:1.42}
+.kc-hero .kc-say{margin-top:48px}
+.kc-hero .kc-say b{margin:20px 0}
+.kc-hero .kc-two{margin-top:80px}
+.kc .kc-hero .kc-on{margin-top:56px;font-size:19px;font-weight:700;line-height:1.7;color:#111}
+@media(min-width:760px){
+  .kc-hero .kc-rc{margin-bottom:56px}
+  .kc-hero .kc-say{margin-top:56px}
+  .kc-hero .kc-say b{margin:24px 0}
+  .kc-hero .kc-two{margin-top:96px}
+  .kc .kc-hero .kc-on{margin-top:72px;font-size:24px}
+}
+.kc .kc-way>.kc-hand{margin:24px 0 80px;line-height:1.42}
+@media(min-width:760px){.kc .kc-way>.kc-hand{margin:32px 0 104px}}
