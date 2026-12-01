@@ -10,5 +10,9 @@ window.SNUCOACH_AUTH = Object.freeze({
   url: 'https://kjllkdorcgbfiqbjcfkd.supabase.co',
   key: 'sb_publishable_7vz-nwkAYXDsOgSfrUuptg_Pzo2GXMq',
   google: true,  // 구글 로그인 설정(가이드 6단계)을 마친 뒤 true
-  kakao: true    // 카카오 로그인 설정(가이드 7단계)을 마친 뒤 true
+  kakao: true,   // 카카오 로그인 설정(가이드 7단계)을 마친 뒤 true
+  // 번호 확인. false: 꺼짐(새 파일도 새 DB 함수도 부르지 않음)
+  //   "pilot": account.html?phone-check=1 로 연 화면만 서버에 물어봄(대상은 서버가 정한 주인 계정뿐)
+  //   true: 새 회원에게 켬(서버 설정도 켜져 있어야 함)
+  phoneVerify: false
 });

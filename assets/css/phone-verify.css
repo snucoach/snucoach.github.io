@@ -1,0 +1,52 @@
+/* 번호 확인 단계(account.html). 기존 auth.css 의 카드, 입력칸, 단추를 그대로 쓰고 간격만 더한다. */
+.pv-card [hidden] { display: none !important; }
+.pv-card { color: #111; word-break: keep-all; overflow-wrap: anywhere; }
+.pv-card .auth-sub { margin-bottom: 24px; }
+.pv-card .auth-title:focus { outline: none; }
+.pv-why { margin: 0 0 32px; padding: 20px 20px 12px; border-radius: 14px; background: #F6F7FB; font-size: 15px; line-height: 1.75; }
+.pv-why b { display: block; margin-bottom: 10px; color: #0F0F70; }
+.pv-why ul { margin: 0; padding-left: 20px; list-style: disc; }
+.pv-why li + li { margin-top: 8px; }
+.pv-why p { margin: 14px 0 0; }
+/* 자세한 안내: 처음에는 접어 둔다. 키보드와 화면 낭독기로도 여는 기본 details 를 쓴다. */
+.pv-more { margin: 14px 0 0; border-top: 1px solid #DDE1EE; }
+.pv-more summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px;
+  padding: 10px 0; cursor: pointer; list-style: none; font-weight: 700; color: #0F0F70; }
+.pv-more summary::-webkit-details-marker { display: none; }
+.pv-more summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 6px 0 0;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+.pv-more[open] summary::after { margin-top: 4px; transform: rotate(225deg); }
+.pv-more summary:focus-visible { outline: 2px solid #0F0F70; outline-offset: 2px; border-radius: 6px; }
+.pv-more[open] { padding-bottom: 12px; }
+.pv-more p:first-child { margin-top: 16px; } /* 초점 테두리와 첫 줄 사이 */
+.pv-card .auth-msg { margin: 0 0 28px; }
+.pv-card .auth-form { gap: 26px; }
+.pv-card .field { gap: 12px; }
+.pv-card .field input { height: auto; min-height: 56px; padding: 12px 16px; }
+.pv-card .field input:focus-visible { outline: 2px solid #0F0F70; outline-offset: 2px; }
+.pv-card .field input.pv-code { font-size: 22px; letter-spacing: .16em; font-variant-numeric: tabular-nums; }
+.pv-card .field-hint, .pv-card .field-err { font-size: 14px; line-height: 1.7; }
+/* 단추 색은 사이트 공통 단추를 그대로 따른다. */
+.pv-card .auth-btn { min-height: 56px; height: auto; white-space: normal; }
+.pv-card .auth-btn:focus-visible, .pv-card .text-btn:focus-visible, .pv-card a:focus-visible {
+  outline: 2px solid #0F0F70; outline-offset: 3px; border-radius: 8px;
+}
+.pv-sent { margin: 0; font-size: 16px; line-height: 1.75; }
+.pv-time { margin: 0; font-size: 15px; line-height: 1.7; color: #333; font-variant-numeric: tabular-nums; }
+.pv-actions { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 30px 0 0; }
+.pv-actions .text-btn { min-height: 44px; padding: 8px 0; white-space: normal; text-align: left; }
+.pv-actions .text-btn[disabled] { color: #5B6072; cursor: default; text-decoration: none; }
+.pv-help { margin: 24px 0 0; font-size: 15px; line-height: 1.75; }
+.pv-help summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px;
+  padding: 10px 16px; border: 1px solid #CDD4EA; border-radius: 12px; cursor: pointer; list-style: none; font-weight: 700; }
+.pv-help summary::-webkit-details-marker { display: none; }
+.pv-help summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 4px 0 0;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+.pv-help[open] summary::after { margin-top: 4px; transform: rotate(225deg); }
+.pv-help summary:focus-visible { outline: 2px solid #0F0F70; outline-offset: 2px; border-radius: 6px; }
+.pv-help ul { margin: 16px 0 0; padding-left: 20px; list-style: disc; }
+.pv-help li + li { margin-top: 10px; }
+.pv-note { margin: 30px 0 0; font-size: 14px; line-height: 1.75; color: #444; }
+.pv-note a { color: #0F0F70; font-weight: 700; }
+/* 화면에는 안 보이고 화면 낭독기만 읽는 안내 */
+.pv-live { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

@@ -51,14 +51,14 @@
         <div class="stat-grid" id="admStats"></div>
         <div class="adm-tools">
           <div class="field"><label for="admSearch" class="sr-only">이름, 이메일 또는 휴대전화 번호 검색</label><input type="text" id="admSearch" placeholder="이름, 이메일 또는 휴대전화 번호 검색" autocomplete="off"></div>
-          <label class="check"><input type="checkbox" id="admMkt"> <span>이메일 수신 동의 회원만</span></label>
-          <label class="check"><input type="checkbox" id="admSms"> <span>문자 수신 동의 회원만</span></label>
-          <p class="adm-hint">수신 동의 회원만: 이메일 인증과 가입 마무리를 끝낸 발송 대상만 남깁니다.</p>
+          <label class="check"><input type="checkbox" id="admMkt"> <span>이메일 예전 동의 값만</span></label>
+          <label class="check"><input type="checkbox" id="admSms"> <span>문자 예전 동의 값만</span></label>
+          <p class="adm-hint">예전 동의 값은 발송에 쓰지 않음. 거르면 이메일 인증과 가입 마무리를 끝낸 회원만 남깁니다.</p>
           <button class="btn btn-line btn-sm" type="button" id="admCsv">CSV 내려받기</button>
         </div>
         <div class="adm-table-wrap">
           <table class="adm-table">
-            <thead><tr><th scope="col">가입일</th><th scope="col">이름</th><th scope="col">이메일</th><th scope="col">휴대전화</th><th scope="col">구분</th><th scope="col">학년</th><th scope="col">이메일 수신</th><th scope="col">문자 수신</th><th scope="col">가입 방식</th><th scope="col">최근 로그인</th></tr></thead>
+            <thead><tr><th scope="col">가입일</th><th scope="col">이름</th><th scope="col">이메일</th><th scope="col">휴대전화</th><th scope="col">구분</th><th scope="col">학년</th><th scope="col">이메일 예전 동의 값(발송에 쓰지 않음)</th><th scope="col">문자 예전 동의 값(발송에 쓰지 않음)</th><th scope="col">가입 방식</th><th scope="col">최근 로그인</th></tr></thead>
             <tbody id="admRows"></tbody>
           </table>
         </div>
@@ -183,9 +183,9 @@
   </div>
 </footer>
 
-<script src="assets/js/auth-config.js?v=a5" defer></script>
+<script src="assets/js/auth-config.js?v=a6" defer></script>
 <script src="assets/js/site.js?v=v3g" defer></script>
 <script src="assets/vendor/supabase-js-2.117.2.js" defer></script>
-<script src="assets/js/auth.js?v=a7" defer></script>
+<script src="assets/js/auth.js?v=a8" defer></script>
 </body>
 </html>

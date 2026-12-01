@@ -19,7 +19,6 @@
   const normalizePhone = (v) => String(v == null ? "" : v).replace(/\D/g, "").replace(/^820?(1[016789])/, "0$1");
   const PHONE_EMPTY = "휴대전화 번호를 입력해 주세요.";
   const PHONE_INVALID = "휴대전화 번호를 정확히 입력해 주세요. (예: 010-1234-5678)";
-  const PHONE_NEEDED = "휴대전화 번호를 입력하면 켤 수 있습니다.";
   const phoneProblem = (v) => {
     const d = normalizePhone(v);
     return !d ? PHONE_EMPTY : PHONE_RE.test(d) ? "" : PHONE_INVALID;
@@ -32,6 +31,171 @@
   // 번호는 프로필 행(profiles.phone)에서만 읽는다. 로그인 정보(user_metadata)의 값은 쓰지 않는다.
   const hasCol = (row, col) => !!row && Object.prototype.hasOwnProperty.call(row, col);
   const needsPhone = (p) => hasCol(p, "phone") && !p.phone;
+
+  // ── 번호 확인(새 기능). 기본은 꺼짐이고, 꺼져 있으면 새 파일도 새 서버 함수도 부르지 않는다 ──
+  // 서버의 답: off(꺼짐) · exempt(기준 시각까지 가입한 회원)는 지금까지의 화면을 그대로 쓴다.
+  //   needed(확인 필요) · verified(확인함)이면 pvActive 가 true 다. 이때만 확인하지 않은 예전 번호 칸,
+  //   번호 카드, 문자 수신 스위치를 보이지 않게 한다(저장된 값은 그대로 둔다).
+  const PV_MODE = CFG.phoneVerify === true ? "on" : CFG.phoneVerify === "pilot" ? "pilot" : "off";
+  const PV_STATES = ["off", "exempt", "needed", "verified", "email", "blocked"];
+  const PV_FILES = { js: "assets/js/phone-verify.js?v=3", css: "assets/css/phone-verify.css?v=3" };
+  // 번호 확인 안내(주인 확인 전 초안). 가입, 가입 마무리, 번호 확인, 탈퇴 화면이 모두 이 문구를 쓴다.
+  // 보관 방법이 정해지면 여기에서만 바꾼다. 다른 선택의 문구는 설계.md 6장에 있다.
+  const PV_NOTICE = Object.freeze({
+    use: "휴대전화 번호는 중복 가입 방지와 모집 문자에 사용합니다. 모집 문자는 동의한 회원에게만 보냅니다.",
+    sender: "인증번호 문자는 문자 발송 업체를 통해 보내며, 업체가 번호와 문자 내용을 보관합니다.",
+    keepUnverified: "번호 확인을 요청했지만 마치지 않은 번호는 요청한 지 24시간이 지난 뒤 정리할 때 지웁니다. 정리가 늦어지면 더 오래 남을 수 있습니다.",
+    keepVerified: "확인한 번호는 탈퇴하면 지웁니다.",
+    keepRecord: "같은 번호로 문자가 너무 많이 가지 않도록, 번호를 알아보기 어렵게 바꾼 기록을 탈퇴와 관계없이 24시간 동안 남긴 뒤 정리할 때 지웁니다. 정리가 늦어지면 더 오래 남을 수 있습니다.",
+    oldTab: "예전 가입 화면에서 보낸 번호나 마케팅 정보 수신 동의가 있다면, 확인한 번호나 새 수신 동의로 쓰지 않습니다. 이 값은 자동으로 지워질 수도 있고, 회원 정보에 남을 수도 있습니다.",
+    // 탈퇴할 때는 우리 서비스의 기록과 문자 발송 업체의 보관을 나눈다. 업체의 보관 기간은 확정하기 전이라 화면에 적지 않는다.
+    leaveOurs: "번호 확인 문자를 요청한 적이 있다면, 우리 서비스에는 다음 기록이 더 남습니다.",
+    leaveSender: "인증번호 문자를 보냈다면, 문자 발송 업체에는 번호와 문자 내용이 남습니다. 우리 서비스에서 탈퇴해도 업체의 기록이 함께 지워지지는 않습니다.",
+  });
+  const PV_LIMIT = 10000;
+  let pvActive = false;
+  let pvScreen = null; // 열려 있는 번호 확인 화면(탈퇴할 때 멈춘다)
+
+  // 보기만 하는 서버 함수를 부른다. 함수가 없거나, 연결이 안 되거나, 10초 안에 답이 없으면 null.
+  async function pvRead(name) {
+    const stopper = new AbortController();
+    let timer;
+    try {
+      const r = await Promise.race([
+        Promise.resolve(sb().rpc(name).abortSignal(stopper.signal)),
+        new Promise((ok) => { timer = setTimeout(() => { stopper.abort(); ok(null); }, PV_LIMIT); }),
+      ]);
+      return r && !r.error ? r.data : null;
+    } catch (e) { return null; } finally { clearTimeout(timer); }
+  }
+  // 서버가 분명히 답한 상태만 쓴다. null 이면 통과시키지 않고 다시 시도하게 한다.
+  async function pvStatus() {
+    const data = await pvRead("phone_verify_status");
+    // 읽은 시각을 함께 둔다. 가입 마무리에 오래 걸리면 번호 화면이 상태를 다시 읽는다.
+    return data && PV_STATES.includes(data.state) ? { ...data, readAt: { perf: performance.now(), wall: Date.now() } } : null;
+  }
+  async function pvSignupOn() {
+    const data = await pvRead("phone_verify_signup_on");
+    return typeof data === "boolean" ? data : null;
+  }
+  // 번호 확인 화면의 JS 와 CSS 는 정말 필요할 때(needed)만 불러온다. 실패하면 false(다시 시도할 수 있다).
+  async function loadPhoneFiles() {
+    if (window.SnucoachPhoneVerify) return true;
+    const css = Object.assign(document.createElement("link"), { rel: "stylesheet" });
+    const js = document.createElement("script");
+    const loaded = (el) => new Promise((ok) => { el.onload = () => ok(true); el.onerror = () => ok(false); });
+    const wait = Promise.all([loaded(css), loaded(js)]);
+    css.href = site(PV_FILES.css);
+    js.src = site(PV_FILES.js);
+    document.head.append(css, js);
+    let timer;
+    const both = await Promise.race([wait, new Promise((ok) => { timer = setTimeout(() => ok([false, false]), PV_LIMIT); })]);
+    clearTimeout(timer);
+    if (both[0] && both[1] && window.SnucoachPhoneVerify) return true;
+    css.remove();
+    js.remove();
+    return false;
+  }
+  // 켜져 있을 때 동의 안내를 실제 처리에 맞춘다. 화면 구조가 예상과 다르면 아무것도 바꾸지 않고 false.
+  //   [필수] 개인정보: 번호를 쓰는 목적 두 가지와 실제로 남는 기간을 적는다.
+  //   [선택] 마케팅은 화면에 적힌 그대로 쓴다. 적힌 문구의 판(data-version)이 없는 옛 화면이면 맞추지 않는다.
+  function pvConsent(box) {
+    const item = (name) => { const i = box && $(`[data-agree="${name}"]`, box); return i && i.closest("li"); };
+    const pri = item("privacy");
+    const mkt = box && $(`[data-agree="marketing"]`, box);
+    const priCells = pri ? $$("td", pri) : [];
+    if (priCells.length !== 3 || !mkt || !mkt.dataset.version) return false;
+    if (box.dataset.pvNotice) return true; // 이미 맞춤
+    box.dataset.pvNotice = "1";
+    const lines = (cell, first, texts) => {
+      cell.replaceChildren(...first);
+      texts.forEach((t) => cell.append(document.createElement("br"), t));
+    };
+    lines(priCells[0], [...priCells[0].childNodes], [PV_NOTICE.use]);
+    const until = document.createElement("b");
+    until.textContent = "회원 탈퇴 시까지";
+    lines(priCells[2], [until, ". 로그인 기록은 3개월"], [PV_NOTICE.keepVerified, PV_NOTICE.keepUnverified, PV_NOTICE.keepRecord, PV_NOTICE.sender]);
+    // 브라우저가 되살린 체크처럼, 바뀌기 전의 내용에 한 개인정보 동의는 쓰지 않는다. 바뀐 필수 항목만 풀고 나머지는 그대로 둔다.
+    const agree = $('[data-agree="privacy"]', box);
+    if (agree.checked) {
+      agree.checked = false;
+      const all = $("[data-agree-all]", box);
+      if (all) all.checked = false;
+      const more = $(".consent-more", box);
+      if (more) more.open = true;
+      const err = document.getElementById(box.id + "Err");
+      if (err) err.textContent = "개인정보 수집·이용 안내가 바뀌었습니다. 내용을 확인하고 [필수] 개인정보 수집·이용 동의에 다시 체크해 주세요.";
+    }
+    return true;
+  }
+  // 탈퇴 전 안내, 확인 창, 탈퇴 완료 안내를 실제 처리에 맞춘다. 서버가 꺼짐이나 제외 대상이라고 답하면 부르지 않는다.
+  // 상태를 모르거나 이메일 확인 전이어도 부르므로, 문자 요청이나 확인한 번호가 있다고 단정하지 않는다.
+  function pvWithdrawText() {
+    const texts = [["Keep", PV_NOTICE.leaveOurs + " " + PV_NOTICE.keepRecord], ["Sender", PV_NOTICE.leaveSender]];
+    const zone = $(".danger-zone");
+    if (zone && !$("#pvKeepNote")) {
+      const list = $("ul", zone);
+      const els = texts.map(([id, textContent]) => Object.assign(document.createElement(list ? "li" : "p"), { id: `pv${id}Note`, textContent }));
+      if (list) list.append(...els);
+      else $("summary", zone).after(...els);
+    }
+    const done = $("#deletedCard .auth-sub");
+    if (done && !$("#pvKeepDone")) {
+      done.textContent = "그동안 스누코치를 이용해 주셔서 감사합니다. 우리 서비스의 계정과 회원 정보는 삭제되었습니다. 확인한 번호가 있다면 우리 서비스에서 그 번호도 삭제되었습니다.";
+      done.after(...texts.map(([id, textContent]) => Object.assign(document.createElement("p"), { id: `pv${id}Done`, className: "auth-sub", textContent })));
+    }
+  }
+  // 로그인 토큰을 한 번만 읽고, 돌려주는 함수의 모든 요청에 똑같이 직접 넣는다. 로그인한 회원이 user 가 아니면 null.
+  // 토큰을 저장하거나 기록하지 않고 세션도 쓰지 않는다. 거절되거나 답이 없으면 null 이고, 스스로 다시 시도하지 않는다.
+  async function memberCall(user) {
+    const { data } = await sb().auth.getSession();
+    if (!data.session || data.session.user.id !== user.id) return null;
+    const token = data.session.access_token;
+    return async (method, path, body, prefer, missing = null) => { // missing: 서버가 그 함수가 없다고 답했을 때 돌려줄 값
+      const stopper = new AbortController();
+      const timer = setTimeout(() => stopper.abort(), PV_LIMIT);
+      try {
+        const r = await fetch(CFG.url.replace(/\/+$/, "") + path, {
+          method, signal: stopper.signal, cache: "no-store", credentials: "omit", redirect: "error",
+          headers: {
+            apikey: CFG.key, Authorization: "Bearer " + token,
+            ...(body ? { "Content-Type": "application/json" } : {}), ...(prefer ? { Prefer: prefer } : {}),
+          },
+          body: body ? JSON.stringify(body) : undefined,
+        });
+        if (r.status === 404 && missing && (await r.json()).code === "PGRST202") return missing;
+        return r.ok ? await r.json() : null;
+      } catch (e) { return null; } finally { clearTimeout(timer); }
+    };
+  }
+  // 지금 로그인한 회원이 그대로인지. 모르면 false. 여기서 읽은 토큰은 쓰지 않는다.
+  async function stillMember(user) {
+    try {
+      const { data } = await sb().auth.getSession();
+      return !!data.session && data.session.user.id === user.id;
+    } catch (e) { return false; }
+  }
+  // 미리 열려 있던 옛 가입 화면이 로그인 정보에 남긴 두 값(확인하지 않은 번호, 문자 동의)만 비운다.
+  // 서버가 "켜져 있던 기간에 가입한 회원"이라고 답한 본인에게만 한다(clear_meta). 서버도 가입 시각만 보며,
+  // 회원이 어느 화면에서 값을 보냈는지는 알지 못한다(01_install.sql 의 joined_while_on).
+  // supabase-js 의 updateUser 는 실행할 때의 세션을 다시 읽고 답을 받은 뒤 저장하므로, 다른 탭에서 회원이 바뀌면 안전하지 않다.
+  // 그래서 토큰을 한 번만 읽어 "대상인지 묻기"와 "비우기"에 똑같이 직접 넣는다(memberCall).
+  // 확실하지 않거나 실패하면 값을 그대로 두고, 다음에 열 때 다시 확인한다. 이 값은 번호 확인이나 문자 동의에 쓰지 않는다.
+  async function clearOldPhoneMeta(user) {
+    const has = (u) => ["phone", "marketing_sms"].filter((k) => hasCol(u.user_metadata, k));
+    if (!has(user).length) return;
+    try {
+      const ask = await memberCall(user);
+      if (!ask) return;
+      const now = await ask("GET", "/auth/v1/user");
+      if (!now || now.id !== user.id || !has(now).length) return;
+      const status = await ask("POST", "/rest/v1/rpc/phone_verify_status", {});
+      if (!status || status.clear_meta !== true) return;
+      if (!(await stillMember(user))) return;
+      const done = await ask("PUT", "/auth/v1/user", { data: Object.fromEntries(has(now).map((k) => [k, null])) });
+      if (!done || done.id !== user.id) return;   // 확인하지 못했다. 다음에 다시 본다
+    } catch (e) { /* 다음에 다시 확인 */ }
+  }
 
   // ── 다른 사이트의 프레임 안에서 열리면(클릭재킹) 회원 화면을 띄우지 않는다 ──
   // GitHub Pages 는 X-Frame-Options 헤더를 붙일 수 없어 스크립트로 막는다.
@@ -138,9 +302,9 @@
   // 서버(DB CHECK)가 번호 형식을 거절한 경우
   const isPhoneFormatErr = (e) => !!e && e.code === "23514" && /profiles_phone_format/.test(e.message || "");
   // 마케팅 정보(광고성 정보) 수신 동의·철회 처리 결과(전송자 · 처리 일자 · 내용)
-  const mktResult = (iso, channel, agreed) => `스누코치는 ${fmtDate(iso)}에 회원님의 마케팅 정보(${channel}) 수신 ${agreed ? "동의를" : "동의 철회를"} 처리했습니다.`;
+  const mktResult = (iso, channel, agreed) => `스누코치는 ${fmtDate(iso)}에 회원님의 마케팅 정보${channel ? `(${channel})` : ""} 수신 ${agreed ? "동의를" : "동의 철회를"} 처리했습니다.`;
   const optInNote = (p) => { // 가입 완료 안내에 덧붙인다(동의한 채널만)
-    const ch = [p.marketing_opt_in && "이메일", p.marketing_sms_opt_in && "문자"].filter(Boolean);
+    const ch = [p.marketing_opt_in && "이메일", !pvActive && p.marketing_sms_opt_in && "문자"].filter(Boolean);
     return ch.length ? " " + mktResult(p.marketing_opt_in ? p.marketing_opt_in_at : p.marketing_sms_opt_in_at, ch.join("·"), true) : "";
   };
   const isNetworkError = (e) => !!e && (e.name === "AuthRetryableFetchError" || e.status === 0 || /fetch|network|load failed/i.test(e.message || ""));
@@ -265,10 +429,17 @@
         if (!phone) return;
         // DB 설정 전이면 받지 않는다. 내 정보(pf)는 번호가 아직 없으면 숨긴다:
         // 기존 회원의 첫 입력은 수집 안내가 있는 카드(#phoneCard)에서만 받는다.
-        phoneOn = hasCol(p, "phone") && !(prefix === "pf" && !p.phone);
+        phoneOn = !pvActive && hasCol(p, "phone") && !(prefix === "pf" && !p.phone);
         phone.closest(".field").hidden = !phoneOn;
         phone.value = phoneOn ? fmtPhone(p.phone) : "";
         setErr(phone, phoneErr, "");
+      },
+      // 가입 화면: 번호 확인이 켜져 있으면 번호를 받지도 보내지도 않는다(false). 꺼져 있으면 원래대로(true).
+      usePhone(on) {
+        if (!phone) return;
+        phoneOn = on;
+        phone.closest(".field").hidden = !on;
+        if (!on) { phone.value = ""; setErr(phone, phoneErr, ""); }
       },
       read() {
         const v = {
@@ -299,6 +470,40 @@
     };
   }
 
+  // 화면 안의 안내 창. "yes"(동의하고 가입) | "no"(동의하지 않고 가입) | ""(닫음)
+  function offerMarketing() {
+    return new Promise((ok) => {
+      const make = (tag, props, ...kids) => {
+        const el = Object.assign(document.createElement(tag), props);
+        el.append(...kids);
+        return el;
+      };
+      const text = make("p", { className: "auth-sub", id: "adAskText", tabIndex: -1, textContent: "동의하시면 중요한 입시 소식과 새 자료, 코칭 모집 소식을 가장 먼저 안내해 드립니다." });
+      const yes = make("button", { type: "button", className: "btn btn-line auth-btn", id: "adYes", textContent: "동의하고 가입" });
+      const no = make("button", { type: "button", className: "btn btn-line auth-btn", id: "adNo", textContent: "동의하지 않고 가입" });
+      const box = make("dialog", { className: "auth-card", id: "adAsk" },
+        make("style", { textContent: "#adAsk{width:calc(100% - 32px);max-width:420px;margin:auto}#adAsk::backdrop{background:rgba(0,0,0,.45)}#adAskText:focus{outline:none}#adNo{margin-top:12px}" }),
+        text, yes, no);
+      box.setAttribute("aria-labelledby", "adAskText");
+      if (!box.showModal) { ok("no"); return; }
+      // 단추를 누르면 바로 답한다. 화면이 가려지면 close 이벤트가 늦어 가입이 멈출 수 있다. Esc 처럼 창만 닫으면 "" 이다.
+      let ended = false;
+      const end = (answer) => {
+        if (ended) return;
+        ended = true;
+        if (box.open) box.close();
+        box.remove();
+        ok(answer);
+      };
+      yes.addEventListener("click", () => end("yes"));
+      no.addEventListener("click", () => end("no"));
+      box.addEventListener("close", () => end(""));
+      document.body.append(box);
+      box.showModal();
+      focusEl(text);   // 단추에 초점을 두면 Enter 를 한 번 더 눌러 뜻하지 않게 동의할 수 있다
+    });
+  }
+
   // 약관 동의 묶음: 전체 동의 ↔ 개별 항목
   function consentBox(box, prefix) {
     const all = $("[data-agree-all]", box);
@@ -307,8 +512,19 @@
     all.addEventListener("change", () => { items.forEach((i) => { i.checked = all.checked; }); clear(); });
     items.forEach((i) => i.addEventListener("change", () => { sync(); clear(); }));
     const err = document.getElementById(`${prefix}ConsentErr`);
+    const mkt = items.find((i) => i.dataset.agree === "marketing");
+    let offered = false;
     function clear() { if (items.filter((i) => i.dataset.agree !== "marketing").every((i) => i.checked)) { box.classList.remove("is-invalid"); err.textContent = ""; } }
     return {
+      version: () => mkt.dataset.version,   // 화면에 적힌 선택 동의 문구의 판
+      // 필수 항목에 모두 동의하고 선택 항목만 빠졌을 때 한 번만 묻는다. 창을 닫기만 하면 동의하지 않고, 가입도 이어 가지 않는다(false).
+      async offer() {
+        if (mkt.checked || offered) return true;
+        offered = true;
+        const answer = await offerMarketing();
+        if (answer === "yes") { mkt.checked = true; sync(); }
+        return answer !== "";
+      },
       read: () => Object.fromEntries(items.map((i) => [i.dataset.agree, i.checked])),
       validate() {
         const v = this.read();
@@ -341,6 +557,27 @@
     });
   }
 
+  // ── 보던 지도로 돌아가기: 우리 지도 네 개만 허용한다 ──
+  // 메일 인증이나 문자 인증을 거치면 주소의 next 가 사라지므로, 지도 주소와 시각만 이 브라우저에 2시간 둔다.
+  // 저장된 값도 쓰기 전에 다시 확인한다. 글이나 회원 정보는 저장하지 않는다.
+  const MAP_RETURN = "snucoach-map-return";
+  const MAP_PATH = /^map\/(?:baekji|bimunhak|jikjeon|suhak)\/(?:index\.html)?(?:#[A-Za-z0-9_-]{1,40})?$/;
+  const mapReturn = {
+    here: () => ((location.pathname.match(/\/(map\/[a-z]+\/(?:index\.html)?)$/) || [])[1] || "") + location.hash,
+    save(path) { if (MAP_PATH.test(path || "")) tryDo(() => localStorage.setItem(MAP_RETURN, JSON.stringify({ path, at: Date.now() }))); },
+    clear() { tryDo(() => localStorage.removeItem(MAP_RETURN)); },
+    read() {
+      const v = tryDo(() => JSON.parse(localStorage.getItem(MAP_RETURN) || "null"), null);
+      const age = v ? Date.now() - v.at : -1;
+      return v && typeof v.path === "string" && MAP_PATH.test(v.path) && age >= 0 && age < 2 * 60 * 60 * 1000 ? v.path : "";
+    },
+    go() { // 로그인 화면들은 사이트 맨 위 폴더에 있다
+      const path = this.read();
+      if (path) { this.clear(); location.replace(path); }
+      return !!path;
+    },
+  };
+
   async function resendSignup(email, out, btn) {
     const { error } = await sb().auth.resend({ type: "signup", email, options: { emailRedirectTo: site("account.html") } });
     if (error) { msg(out, errText(error)); return; }
@@ -356,6 +593,7 @@
     const out = $("#authMsg");
     const rememberBox = $("#loginRemember");
     const q = new URLSearchParams(location.search);
+    mapReturn.save(q.get("next"));
     const notice = {
       expired: ["로그인이 만료되었습니다. 다시 로그인해 주세요.", "info"],
       verified: ["인증 링크를 확인했습니다. 로그인해 주세요.", "ok"],
@@ -402,6 +640,7 @@
   // ─────────────────────────────────────────────────────────
   // 회원가입
   async function pageSignup() {
+    mapReturn.save(new URLSearchParams(location.search).get("next"));
     const form = $("#signupForm");
     const out = $("#authMsg");
     wireOAuth(() => remember.set(true));
@@ -411,9 +650,51 @@
     const pw = $("#suPw");
     const pw2 = $("#suPw2");
 
+    // 번호 확인이 켜져 있으면 번호는 로그인한 뒤 account.html 에서 한 번만 받는다.
+    // 서버의 답을 받기 전에는 번호 칸을 숨기고, 가입 단추를 누를 때 다시 확인한다.
+    let pvOn = PV_MODE === "on" ? null : false; // null: 아직 모름
+    // 동의 내용도 이 답에 따라 달라지므로, 정해지기 전에는 동의할 수 없게 한다. PV_MODE 가 "on"이 아니면 화면을 바꾸지 않는다.
+    let consentWait = null;
+    const lockConsent = (text) => {
+      if (!consentWait) {
+        consentWait = Object.assign(document.createElement("p"), { className: "field-hint", id: "pvConsentWait" });
+        consentWait.setAttribute("role", "status");
+        $("#suConsent").after(consentWait);
+      }
+      consentWait.textContent = text;
+      consentWait.hidden = !text;
+      $$("input", $("#suConsent")).forEach((i) => { i.disabled = !!text; });
+    };
+    const CONSENT_UNKNOWN = "동의 내용을 확인하지 못해 아직 동의할 수 없습니다. 아래 가입 버튼을 누르면 다시 확인합니다.";
+    const setPv = (on) => {
+      if (on && !pvConsent($("#suConsent"))) return false;
+      pvOn = on;
+      prof.usePhone(!on);
+      if (consentWait) lockConsent("");
+      return true;
+    };
+    if (PV_MODE === "on") {
+      prof.usePhone(false);
+      lockConsent("동의 내용을 확인하고 있습니다. 확인이 끝나면 동의할 수 있습니다.");
+      pvSignupOn().then((on) => { if (pvOn === null && (on === null || !setPv(on))) lockConsent(CONSENT_UNKNOWN); });
+    }
+
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       msg(out, "");
+      if (PV_MODE === "on") {
+        const on = await busy($('button[type="submit"]', form), "확인하는 중…", pvSignupOn);
+        let stopText = "";
+        if (on === null) stopText = "가입 설정을 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
+        else if (pvOn === null) stopText = setPv(on) ? "가입 화면을 새로 맞췄습니다. 내용을 확인하고 다시 눌러 주세요." : "새 화면을 불러오지 못했습니다. 페이지를 새로고침해 주세요.";
+        else if (pvOn !== on) stopText = "가입 설정이 바뀌었습니다. 페이지를 새로고침한 뒤 다시 입력해 주세요.";
+        if (pvOn === null) lockConsent(CONSENT_UNKNOWN);
+        if (stopText) {
+          msg(out, stopText);
+          out.scrollIntoView({ block: "center" });
+          return;
+        }
+      }
       const emailVal = email.value.trim();
       const bad = [
         setErr(email, $("#suEmailErr"), EMAIL_RE.test(emailVal) ? "" : "이메일 주소를 정확히 입력해 주세요.") ? null : email,
@@ -422,6 +703,8 @@
         consent.validate(),
       ].find(Boolean);
       if (bad) { focusEl(bad); return; }
+
+      if (pvOn === true && !(await consent.offer())) return;
 
       const p = prof.read();
       const c = consent.read();
@@ -435,7 +718,9 @@
             emailRedirectTo: site("account.html"),
             data: {
               name: p.name, member_type: p.member_type, grade: p.grade,
-              agree_terms: c.terms, agree_privacy: c.privacy, agree_age: c.age, marketing: c.marketing,
+              agree_terms: c.terms, agree_privacy: c.privacy, agree_age: c.age,
+              // 새 회원의 선택은 예전 칸에 저장하지 않는다. 동의했을 때만 문구의 판을 보내고, 계정을 만드는 순간 서버가 저장한다.
+              marketing: pvOn === true ? false : c.marketing, ...(pvOn === true && c.marketing ? { ad_version: consent.version() } : {}),
               // 번호 칸이 있는 화면(문구가 ‘이메일·문자’)에서만 번호와 문자 수신 동의를 보낸다
               ...(hasPhone ? { phone: p.phone, marketing_sms: c.marketing } : {}),
             },
@@ -447,11 +732,25 @@
           else out.scrollIntoView({ block: "center", behavior: "smooth" });
           return;
         }
+        // 마지막 선택이 거절이었다는 것만 계정 ID 로 기억한다. 동의했으면 같은 계정의 기억을 지운다.
+        if (pvOn === true && data.user && data.user.id) {
+          if (!c.marketing) adNo.save(data.user.id);
+          else if (adNo.read() === data.user.id) adNo.clear();
+        }
         if (data.session) { location.replace("account.html?welcome=1"); return; }
         // 이메일 인증 대기
         $("#doneEmail").textContent = emailVal;
+        if (pvOn === true) { // 메일 인증 뒤에 번호 확인이 남았다고 알린다
+          const button = document.createElement("b");
+          button.textContent = "[이메일 인증하기]";
+          // auth.css 는 이 칸의 굵은 글씨(긴 이메일용)를 글자 단위로 끊는다. 단추 이름은 낱말 단위로 끊고 넘치지 않게 한다.
+          button.style.wordBreak = "keep-all";
+          button.style.overflowWrap = "anywhere";
+          $("#doneEmail").parentElement.replaceChildren($("#doneEmail"), " 로 보낸 메일에서 ", button,
+            "를 눌러 주세요. 그다음 로그인해서 휴대전화 번호를 확인해 주세요. 링크는 1시간 동안 유효합니다.");
+        }
         const doneConsent = $("#doneConsent"); // 수신 동의 처리 결과 안내
-        if (doneConsent && c.marketing) {
+        if (doneConsent && c.marketing && pvOn !== true) { // 새 회원의 선택은 마이페이지에서 서버의 값으로 보여 준다
           doneConsent.textContent = mktResult(new Date().toISOString(), hasPhone ? "이메일·문자" : "이메일", true);
           show(doneConsent);
         }
@@ -569,6 +868,8 @@
     const loading = $("#pageLoading");
     const q = new URLSearchParams(location.search);
     const h = new URLSearchParams(location.hash.slice(1));
+    const mapNext = MAP_PATH.test(q.get("next") || "");
+    if (mapNext) mapReturn.save(q.get("next"));
     let notice = q.get("welcome") ? ["가입이 완료되었습니다. 스누코치 회원이 되신 걸 환영합니다!", "ok", true] : null; // [문구, 종류, 가입 완료 안내인지]
     const linkFail = (text) => {
       show(loading, false);
@@ -620,22 +921,317 @@
     }
     const user = userData.user;
     const { data: profile, error: pErr } = await sb().from("profiles").select("*").eq("id", user.id).maybeSingle();
-    show(loading, false);
-    if (pErr) { msg(out, errText(pErr)); return; }
+    // 서버의 답을 받을 때까지 「불러오는 중」을 남겨 빈 화면이 되지 않게 한다. 꺼져 있어도 마케팅 정보 수신의 상태는 먼저 읽는다.
+    const pvAsk = PV_MODE === "on" || (PV_MODE === "pilot" && q.get("phone-check") === "1");
+    if (pErr) { show(loading, false); msg(out, errText(pErr)); return; }
     // 후기 화면의 「로그인하고 후기 쓰기」로 들어와 구글·카카오로 로그인한 경우: 후기 화면으로 되돌아간다.
     // 가는 곳은 여기에 고정한다(저장된 값으로 주소를 만들지 않는다). 가입 완료·인증 안내가 있으면 여기에 머문다.
     // 가입 마무리 전이면 마무리를 끝낸 뒤 가입 완료 안내(수신 동의 처리 결과 포함)와 함께 「후기 쓰러 가기」 버튼을 보여 준다.
     const back = tryDo(() => Number(sessionStorage.getItem(RETURN_KEY)), 0);
     tryDo(() => sessionStorage.removeItem(RETURN_KEY));
     const fromReviews = !!back && Date.now() - back < 30 * 60 * 1000 && !alerts.getPending().length; // 보류해 둔 입시 알림이 있으면 이 화면에서 먼저 저장한다
-    if (isComplete(profile) && !notice && fromReviews) {
+    // 번호 확인: 켜져 있을 때만 서버에 묻는다. 서버가 off · exempt 라고 답하면 지금까지와 똑같이 움직인다.
+    let pv = { state: "off" };
+    if (pvAsk) {
+      [pv, adNow] = await Promise.all([pvStatus(), adStatus(user)]);
+    } else adNow = await adStatus(user);
+    await applyAdNo(user);
+    show(loading, false);
+    if (pvAsk) {
+      if (!pv) { pvStop("회원 상태를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.", user, profile); return; }
+      if (pv.state === "blocked") { pvStop("이 계정은 지금 이용할 수 없습니다. 카카오톡 채널로 문의해 주세요.", user, null); return; }
+      if (pv.state === "email") { pvStop("이메일 인증을 먼저 마쳐 주세요. 가입할 때 받은 메일을 확인해 주세요.", user, profile); return; }
+      pvActive = pv.state === "needed" || pv.state === "verified";
+      if (pvActive) pvWithdrawText();
+      if (pvActive && pv.clear_meta === true) clearOldPhoneMeta(user);
+    }
+    const goReviews = isComplete(profile) && !notice && fromReviews;
+    if (goReviews && pv.state !== "needed") {
       location.replace("reviews.html#member-reviews");
       return;
     }
     $$("[data-sign-out]").forEach((b) => b.addEventListener("click", () => busy(b, "로그아웃 중…", signOutHere)));
 
-    if (!isComplete(profile)) renderOnboarding(user, profile || {}, fromReviews);
-    else renderAccount(user, profile, notice);
+    if (!isComplete(profile)) {
+      // 가입 마무리를 할 때만 동의 안내를 새 기능에 맞춘다. 옛 화면이라 맞출 수 없으면 새로 불러오게 한다.
+      if (pvActive && !pvConsent($("#obConsent"))) {
+        pvStop("새 화면을 불러오지 못했습니다. 다시 시도해도 같으면 브라우저를 닫았다가 열어 주세요.", user, profile);
+        return;
+      }
+      renderOnboarding(user, profile || {}, fromReviews, pv);
+    } else {
+      const intro = !notice ? "" : (/이메일 인증/.test(notice[0]) ? "이메일 인증이 완료되었습니다. " : "") + "휴대전화 번호 확인이 남아 있습니다.";
+      // 지도에서 왔거나 로그인 · 인증을 막 마쳤을 때만 보던 지도로 돌아간다. 평소에 연 마이페이지는 그대로 둔다.
+      const next = (back) => {
+        if (goReviews) location.replace("reviews.html#member-reviews");
+        else if (!back || !mapReturn.go()) renderAccount(user, profile, notice);
+      };
+      // 번호 확인이 필요 없으면 원본처럼 바로 그린다. 어느 쪽이든 화면 오류는 원래의 stop() 안내로 이어진다.
+      if (pv.state !== "needed") next(mapNext || hadCode || !!tokenHash);
+      else await afterPhone(user, profile, pv, intro, () => next(true));
+    }
+  }
+
+  // 번호 확인이 필요하면 확인 화면을 먼저 보여 주고, 서버가 확인한 뒤에만 다음으로 넘어간다.
+  async function afterPhone(user, profile, pv, intro, next) {
+    if (pv.state !== "needed") { next(); return; }
+    show($("#pageLoading"));
+    const loaded = await loadPhoneFiles();
+    show($("#pageLoading"), false);
+    if (!loaded) {
+      pvStop("번호 확인 화면을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.", user, profile);
+      return;
+    }
+    pvScreen = window.SnucoachPhoneVerify.start({
+      client: sb(), userId: user.id, status: pv, intro, notice: PV_NOTICE, before: $("#acct"), onSignOut: signOutHere,
+      onVerified: (elsewhere) => {
+        pvScreen = null;
+        try {
+          closeOwnTools();
+          next();
+          if (elsewhere && $("#authMsg").hidden) msg($("#authMsg"), "다른 화면에서 번호 확인을 마쳤습니다.", "ok");
+          const t = $("#acctName");
+          if (t) { t.parentElement.setAttribute("tabindex", "-1"); focusEl(t.parentElement); }
+        } catch (e) {
+          console.error(e);
+          stop(errText(e));
+        }
+      },
+    });
+    openOwnTools(user, profile);
+  }
+  // 다음으로 넘어가지 못할 때: 다시 시도, 로그아웃과 함께 본인이 할 수 있는 일을 보여 준다.
+  // profile 이 null 이면(이용할 수 없는 계정) 로그아웃과 다시 시도만 보여 준다.
+  function pvStop(text, user, profile) {
+    const out = $("#authMsg");
+    msg(out, text);
+    const actions = document.createElement("div");
+    actions.className = "msg-actions";
+    const add = (label, fn) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn btn-line btn-sm";
+      b.textContent = label;
+      b.addEventListener("click", () => fn(b));
+      actions.append(b);
+      return b;
+    };
+    const again = add("다시 시도", () => location.reload());
+    add("로그아웃", (b) => busy(b, "로그아웃 중…", signOutHere));
+    out.append(actions);
+    focusEl(again);
+    if (profile) openOwnTools(user, profile);
+  }
+
+  // 본인의 입시 정보 알림을 보고 해제한다. 새로 신청하거나, 로그인 전에 고른 대학을 저장하지 않는다.
+  // 이 회원의 토큰과 회원 ID 로만 읽고 지우며, 답을 받은 뒤에도 로그인한 회원이 같은지 본다.
+  // 다르거나 모르면 목록을 지우고 확인하지 못했다고만 알린다. 실제로 읽고 지울 수 있는지는 서버 정책이 정한다.
+  function ownAlerts(user) {
+    const make = (tag, props, ...kids) => {
+      const el = Object.assign(document.createElement(tag), props);
+      el.append(...kids);
+      return el;
+    };
+    const list = make("ul", { className: "alert-list", id: "pvAlertList" });
+    const note = make("div", { id: "pvAlertMsg", hidden: true, tabIndex: -1 });
+    note.setAttribute("role", "status");
+    note.style.marginTop = "12px";
+    const again = make("button", { type: "button", className: "text-btn", id: "pvAlertAgain", textContent: "다시 확인" });
+    const hint = make("p", { className: "field-hint", textContent: "신청한 알림을 보고 해제할 수 있습니다. 마케팅 정보 수신과는 다른 설정이라서, 한쪽을 꺼도 다른 쪽은 꺼지지 않습니다." });
+    hint.style.margin = "8px 0 0";
+    const row = make("div", { className: "acct-item", id: "pvAlerts" }, make("b", { textContent: "목표 대학 입시 정보 알림" }), hint, list, note, again);
+    const canAgain = (on) => { show(again, on); again.style.display = on ? "" : "none"; }; // .text-btn 이 display 를 정해도 숨긴다
+    const own = "/rest/v1/target_alerts?user_id=eq." + encodeURIComponent(user.id);
+    let turn = 0;         // 늦게 온 예전 답을 쓰지 않는다
+    let removing = false;
+    const within = (work) => {
+      let timer;
+      return Promise.race([work().catch(() => null), new Promise((ok) => { timer = setTimeout(() => ok(null), PV_LIMIT * 2); })])
+        .finally(() => clearTimeout(timer));
+    };
+    const fail = (text) => {
+      list.replaceChildren();
+      msg(note, text);
+      canAgain(true);
+    };
+    // after(목록): 목록을 확인한 뒤의 안내 [문구, 종류]. 확인하지 못하면 failText 를 보여 준다.
+    const load = async (after, failText) => {
+      const mine = ++turn;
+      list.replaceChildren();
+      canAgain(false);
+      msg(note, "신청한 알림을 확인하고 있습니다.", "info");
+      const rows = await within(async () => {
+        const call = await memberCall(user);
+        const got = call && await call("GET", own + "&select=user_id,univ,track&order=created_at");
+        return Array.isArray(got) && got.every((a) => a.user_id === user.id) && await stillMember(user) ? got : null;
+      });
+      if (mine !== turn || !row.isConnected) return;
+      if (!rows) { fail(failText || "신청한 알림을 확인하지 못했습니다. ‘다시 확인’을 누르거나 페이지를 새로고침해 주세요."); return; }
+      list.replaceChildren(...rows.map((a) => {
+        const off = make("button", { type: "button", className: "text-btn", textContent: "해제" });
+        off.setAttribute("aria-label", `${a.univ} 알림 해제`);
+        off.addEventListener("click", () => remove(off, a.univ));
+        return make("li", {}, make("span", { className: "al-name", textContent: a.univ + (a.track ? ` · ${a.track}` : "") }), off);
+      }));
+      const [text, kind] = after ? after(rows) : [rows.length ? "" : "신청한 알림이 없습니다.", "info"];
+      msg(note, text, kind);
+    };
+    const remove = async (button, univ) => {
+      if (removing) return;
+      removing = true;
+      const mine = ++turn;
+      const gone = await busy(button, "해제 중…", () => within(async () => {
+        const call = await memberCall(user);
+        return call && await call("DELETE", own + "&univ=eq." + encodeURIComponent(univ) + "&select=univ", undefined, "return=representation");
+      }));
+      removing = false;
+      if (mine !== turn || !row.isConnected) return;
+      // 지웠다는 답만 믿지 않고 목록을 다시 읽는다. 목록을 확인하지 못하면 해제됐다고 하지 않는다.
+      await load((rows) => (rows.some((a) => a.univ === univ) ? [`${univ} 알림이 아직 신청 목록에 있습니다. 다시 시도해 주세요.`, "error"]
+        : Array.isArray(gone) && gone.some((a) => a.univ === univ) ? [`${univ} 알림을 해제했습니다.`, "ok"]
+          : [`${univ} 알림은 지금 신청 목록에 없습니다.`, "info"]),
+      `${univ} 알림이 해제됐는지 확인하지 못했습니다. ‘다시 확인’을 누르거나 페이지를 새로고침해 주세요.`);
+      if (row.isConnected) focusEl(note);
+    };
+    again.addEventListener("click", () => load());
+    // 다른 탭에서 돌아왔을 때 로그인한 회원이 바뀌었거나 모르면 목록을 남기지 않는다.
+    const seen = async () => {
+      if (!row.isConnected) { document.removeEventListener("visibilitychange", seen); return; }
+      if (document.hidden || await within(() => stillMember(user)) || !row.isConnected) return;
+      turn += 1;
+      fail("로그인한 회원이 바뀌었거나 확인하지 못했습니다. 페이지를 새로고침해 주세요.");
+    };
+    document.addEventListener("visibilitychange", seen);
+    canAgain(false);
+    return { row, load };
+  }
+
+  // ── 마케팅 정보 수신(이메일 · 문자를 묶은 선택 하나) ──
+  // 새 회원(기준 시각 뒤에 가입): ad_private.records 의 마지막 선택 하나만 동의로 믿는다. 예전 칸(profiles)은 동의로 세거나 옮기지 않는다.
+  //   다만 예전 칸에 남은 동의도 본인이 끌 수 있게, 둘 가운데 하나라도 남아 있으면 켜짐으로 보이고 끄면 둘 다 끈다.
+  // 기존 회원: 지금처럼 예전 칸을 쓴다. 하나라도 동의했으면 켜짐이고, 본인이 바꿀 때만 한 번에 함께 바꾼다.
+  // 처리 안내에는 이메일과 문자를 나누어 적지 않는다(번호 없는 기존 회원은 이메일만 저장되므로 실제와 달라지지 않게 한다).
+  // 화면의 phoneVerify 설정과 관계없이 서버의 답을 먼저 읽는다. 모르면 켜거나, 예전 칸을 지금 상태로 보여 주지 않는다.
+  //   예전 동의가 남아 있으면 끄기만 할 수 있다. 새 동의까지 꺼진 것을 확인하지 못하면 처리했다고 하지 않는다.
+  const AD_UNKNOWN = "수신 동의를 확인하지 못했습니다. 페이지를 새로고침해 주세요.";
+  let adNow = null;   // 서버의 답: { state: "new"(새 회원) | "old"(기존 회원), agreed, at, at_signup }. 모르면 null
+  async function adStatus(user) {
+    try {
+      const call = await memberCall(user);
+      // 12번을 설치하기 전(공개판과 같은 상태)이면 새 기록이 없으므로 기존 회원과 같다. 새 회원에게 켠 화면에서는 설치돼 있어야 하므로 모름으로 본다.
+      const s = call && await call("POST", "/rest/v1/rpc/ad_consent_status", {}, undefined, PV_MODE === "on" ? null : { state: "old" });
+      return s && ["new", "old"].includes(s.state) && await stillMember(user) ? s : null;
+    } catch (e) { return null; }
+  }
+  // 저장한 뒤 서버의 값을 다시 읽어, 고른 대로 저장된 것을 확인했을 때만 그 상태를 돌려준다.
+  async function adSave(user, agreed, version) {
+    try {
+      const call = await memberCall(user);
+      const r = call && await call("POST", "/rest/v1/rpc/ad_consent_save", { p_agreed: agreed, p_version: version || null });
+      if (!r || r.ok !== true) return null;
+    } catch (e) { return null; }
+    const s = await adStatus(user);
+    return s && s.state === "new" && s.agreed === agreed ? s : null;
+  }
+  // 메일 인증 전에 같은 이메일로 다시 가입하면 Auth 가 나중 선택을 저장하지 않는다. 같은 브라우저에서는 마지막 선택이
+  // 거절이었다는 것만 계정 ID 로 기억했다가, 그 계정으로 로그인하면 가입할 때 저장된 동의를 끈다. 이 기억으로 동의를 켜지는 않는다.
+  // 본인이 나중에 마이페이지에서 켠 동의(at_signup 이 아님)는 끄지 않는다. 다른 기기에서 다시 가입한 경우는 알 수 없다.
+  const AD_NO = "snucoach-ad-no";
+  const adNo = {
+    read: () => tryDo(() => localStorage.getItem(AD_NO), null),
+    save: (id) => tryDo(() => localStorage.setItem(AD_NO, id)),
+    clear: () => tryDo(() => localStorage.removeItem(AD_NO)),
+  };
+  async function applyAdNo(user) {
+    if (adNo.read() !== user.id || !adNow) return;              // 다른 계정이거나 지금 상태를 모르면 그대로 두고 다음에 다시 본다
+    if (adNow.state === "new" && adNow.agreed && adNow.at_signup) {
+      const saved = await adSave(user, false, null);
+      if (!saved) { adNow = await adStatus(user); return; }     // 끄지 못했으면 기억을 남겨 다음에 다시 시도한다
+      adNow = saved;
+    }
+    adNo.clear();
+  }
+  const oldAdCols = (p) => ["marketing_opt_in", "marketing_sms_opt_in"].filter((c) => hasCol(p, c));
+  const oldAdOn = (p) => oldAdCols(p).some((c) => p[c] === true);
+  const oldAdAt = (p) => oldAdCols(p).filter((c) => p[c] === true || !oldAdOn(p)).map((c) => p[c + "_at"]).filter(Boolean)
+    .sort((a, b) => new Date(a) - new Date(b)).pop() || null;
+  // 예전 칸을 한 번의 저장으로 함께 바꾼다. 저장된 실제 값을 돌려주고, 모두 바뀌었을 때만 ok 다. 값을 모르면 row 가 null 이다.
+  async function oldAdSave(user, p, want) {
+    const me = () => sb().from("profiles");
+    // 번호가 없으면 문자 동의는 보내지 않는다. 나중에 번호를 넣어도 문자 동의가 저절로 생기지 않게 한다. 끌 때는 언제나 모두 끈다.
+    const cols = oldAdCols(p).filter((c) => !want || c === "marketing_opt_in" || p.phone);
+    const { data } = await me().update(Object.fromEntries(cols.map((c) => [c, want]))).eq("id", user.id).select().maybeSingle();
+    if (data) return { row: data, ok: oldAdCols(p).every((c) => data[c] === (cols.includes(c) ? want : p[c])) };
+    const { data: row } = await me().select("*").eq("id", user.id).maybeSingle();
+    return { row: row || null, ok: false };
+  }
+  // 본인이 끌 때: 새 동의와 예전 동의를 모두 끈다. 실제 값을 다시 읽어 모두 꺼진 것을 확인했을 때만 ok 다. 예전 값을 모르면 row 가 null 이다.
+  async function adAllOff(user, p) {
+    if (!adNow) adNow = await adStatus(user);
+    const times = [];
+    if (adNow && adNow.state === "new" && adNow.agreed) {
+      adNow = await adSave(user, false, null) || await adStatus(user);
+      if (adNow) times.push(adNow.at);
+    }
+    let row = p;
+    if (oldAdOn(p)) {
+      row = (await oldAdSave(user, p, false)).row;
+      if (row) times.push(oldAdAt(row));
+    }
+    const at = times.filter(Boolean).sort((a, b) => new Date(a) - new Date(b)).pop() || null;
+    return { row, at, ok: !!adNow && !adNow.agreed && !!row && !oldAdOn(row) };
+  }
+
+  // 번호 확인을 마치지 못한 본인도 할 수 있는 세 가지: 입시 정보 알림 해제, 마케팅 정보 수신 끄기, 회원 탈퇴.
+  // 탈퇴는 마이페이지에 있는 것을 그대로 옮겨 쓴다(확인 순서와 함수가 같다). 다른 기능은 열지 않는다.
+  let ownToolsHome = null;
+  function openOwnTools(user, profile) {
+    const zone = $("#acct .danger-zone");
+    if ($("#pvTools") || !zone) return;
+    pvWithdrawText();
+    const box = document.createElement("section");
+    box.className = "auth-card acct-list";
+    box.id = "pvTools";
+    box.setAttribute("aria-label", "번호 확인 없이 할 수 있는 일");
+    box.style.marginTop = "16px"; // 숨긴 #acct 가 사이에 있어 카드 간격이 저절로 생기지 않는다
+    const adsOn = () => !!(adNow && adNow.state === "new" && adNow.agreed);
+    if (adsOn() || oldAdOn(profile)) {
+      const row = document.createElement("div");
+      row.className = "acct-item acct-actions";
+      const off = Object.assign(document.createElement("button"), { type: "button", className: "text-btn", id: "pvAdsOff", textContent: "마케팅 정보 수신 끄기" });
+      const note = document.createElement("div");
+      note.id = "pvAdsMsg";
+      note.setAttribute("role", "status");
+      note.style.marginTop = "12px";
+      note.hidden = true;
+      off.addEventListener("click", () => busy(off, "끄는 중…", async () => {
+        const { row: now, at, ok } = await adAllOff(user, profile);
+        if (now) Object.assign(profile, now);
+        if (!ok) { msg(note, !adNow || !now ? AD_UNKNOWN : "모두 끄지 못했습니다. 다시 시도해 주세요."); return; }
+        show(off, false);
+        off.style.display = "none"; // .text-btn 이 display 를 정해도 보이지 않게 한다
+        msg(note, mktResult(at, "", false), "ok");
+      }));
+      row.append(off, note);
+      box.append(row);
+    }
+    const own = ownAlerts(user);
+    box.append(own.row);
+    ownToolsHome = { parent: zone.parentElement, next: zone.nextSibling };
+    box.append(zone);
+    // 열었을 때 돌아가는 화살표가 제목 줄 밖으로 13px 나가므로, 옮겨 쓰는 동안만 안쪽 여백을 준다
+    $("summary", zone).style.paddingRight = "16px";
+    $("#acct").after(box);
+    own.load();
+    wireWithdrawal();
+  }
+  function closeOwnTools() {
+    const box = $("#pvTools");
+    if (!box) return;
+    const zone = $(".danger-zone", box);
+    $("summary", zone).style.paddingRight = ""; // 마이페이지에서는 원래 모양으로
+    ownToolsHome.parent.insertBefore(zone, ownToolsHome.next);
+    box.remove();
   }
 
   async function signOutHere() {
@@ -643,7 +1239,7 @@
     location.replace("index.html");
   }
 
-  function renderOnboarding(user, profile, fromReviews) {
+  function renderOnboarding(user, profile, fromReviews, pv) {
     const card = $("#onboard");
     const form = $("#onboardForm");
     const out = $("#onboardMsg");
@@ -658,29 +1254,43 @@
       msg(out, "");
       const bad = [prof.validate(), consent.validate()].find(Boolean); // 오류는 모두 표시하고 첫 칸으로 이동
       if (bad) { focusEl(bad); return; }
+      if (pvActive && !(await consent.offer())) return;
       const p = prof.read();
       const c = consent.read();
       const now = new Date().toISOString(); // 서버가 자기 시각으로 바꿔 기록한다
-      const row = { ...p, marketing_opt_in: c.marketing, terms_agreed_at: now, privacy_agreed_at: now, age_confirmed_at: now };
+      // 새 회원은 새 기록에, 기존 회원은 예전 칸에 저장한다. 어느 쪽인지 모르면 광고 선택을 저장하지 않는다(동의한 것이 아니다).
+      const adsNew = pvActive || !!(adNow && adNow.state === "new");
+      const adsOld = !adsNew && !!adNow;
+      const row = { ...p, ...(adsOld ? { marketing_opt_in: c.marketing } : {}), terms_agreed_at: now, privacy_agreed_at: now, age_confirmed_at: now };
       // 번호를 받은 화면에서만 문자 수신 동의를 함께 기록한다(체크 한 번 = 이메일·문자)
-      if (hasCol(p, "phone") && hasCol(profile, "marketing_sms_opt_in")) row.marketing_sms_opt_in = c.marketing;
+      if (adsOld && hasCol(p, "phone") && hasCol(profile, "marketing_sms_opt_in")) row.marketing_sms_opt_in = c.marketing;
       await busy($('button[type="submit"]', form), "저장하는 중…", async () => {
+        // 새 회원의 선택. 저장하지 못해도 가입 마무리는 이어 가고, 고른 값이 아니라 다시 읽은 서버의 값만 쓴다(모르면 null).
+        if (adsNew) adNow = await adSave(user, c.marketing, consent.version()) || await adStatus(user);
         const { data, error } = await sb().from("profiles").update(row).eq("id", user.id).select().maybeSingle();
         if (isPhoneFormatErr(error) && prof.phoneError(PHONE_INVALID)) return;
         if (error || !data) { msg(out, error ? errText(error) : "회원 정보를 찾지 못했습니다. 카카오톡 채널로 문의해 주세요."); return; }
         show(card, false);
-        renderAccount(user, data, ["가입이 완료되었습니다. 스누코치 회원이 되신 걸 환영합니다!", "ok", true]);
-        if (fromReviews) {
-          // 후기 화면에서 가입 마무리를 하러 온 경우: 완료 안내 아래에 돌아가는 버튼을 둔다
-          const actions = document.createElement("div");
-          actions.className = "msg-actions";
-          const a = document.createElement("a");
-          a.className = "btn btn-primary btn-sm";
-          a.href = "reviews.html#member-reviews";
-          a.textContent = "후기 쓰러 가기";
-          actions.append(a);
-          $("#authMsg").append(actions);
-        }
+        await afterPhone(user, data, pv, "회원 정보를 저장했습니다. 휴대전화 번호 확인이 남아 있습니다.", () => {
+          if (!data.marketing_opt_in && mapReturn.go()) return;   // 수신 동의 처리 결과를 알려야 하면 아래 화면에서 알린다
+          renderAccount(user, data, ["가입이 완료되었습니다. 스누코치 회원이 되신 걸 환영합니다!", "ok", true]);
+          if (fromReviews) {
+            // 후기 화면에서 가입 마무리를 하러 온 경우: 완료 안내 아래에 돌아가는 버튼을 둔다
+            const actions = document.createElement("div");
+            actions.className = "msg-actions";
+            const a = document.createElement("a");
+            a.className = "btn btn-primary btn-sm";
+            a.href = "reviews.html#member-reviews";
+            a.textContent = "후기 쓰러 가기";
+            actions.append(a);
+            $("#authMsg").append(actions);
+          } else if (mapReturn.read()) {
+            const a = Object.assign(document.createElement("a"), { className: "btn btn-primary btn-sm", href: mapReturn.read(), textContent: "보던 지도로 돌아가기" });
+            const actions = Object.assign(document.createElement("div"), { className: "msg-actions" });
+            actions.append(a);
+            $("#authMsg").append(actions);
+          }
+        });
       });
     });
   }
@@ -719,12 +1329,12 @@
       // 서버의 번호가 바뀐 경우(카드에서 입력, 다른 곳에서 삭제)에만 회원 정보의 번호 칸을 맞춘다
       if (phoneChanged) prof.syncPhone(p);
       if (acctPhone) {
-        const on = hasCol(p, "phone");
-        acctPhone.textContent = p.phone ? fmtPhone(p.phone) : "입력 전";
+        const on = !pvActive && hasCol(p, "phone");
+        acctPhone.textContent = !on ? "" : p.phone ? fmtPhone(p.phone) : "입력 전"; // 새 회원에게는 숨긴 칸에도 예전 번호를 넣지 않는다
         show(acctPhone, on);
         show(acctPhone.previousElementSibling, on);
       }
-      show(phoneCard, needsPhone(p));
+      show(phoneCard, !pvActive && needsPhone(p));
       painters.forEach((fn) => fn(p));
     };
 
@@ -751,40 +1361,48 @@
       });
     });
 
-    // 마케팅 정보 수신 동의(이메일·문자 따로) — 바꿀 때마다 처리 결과(일자·내용)를 바로 알린다
+    // 마케팅 정보 수신(이메일·문자를 묶은 스위치 하나). 바꿀 때마다 처리 결과(일자·내용)를 바로 알린다
     const mout = $("#mktMsg");
-    const wireSwitch = (toggle, logEl, col, atCol, label, hintEl) => {
-      if (!toggle) return;
-      painters.push((p) => {
-        const locked = !!hintEl && !p.phone; // 문자: 번호가 없으면 켤 수 없다
-        toggle.checked = !!p[col];
-        toggle.disabled = locked;
-        show(hintEl, locked);
-        // 숨긴 안내가 화면 낭독기에 계속 읽히지 않도록, 잠겨 있을 때만 설명으로 연결한다
-        if (hintEl) { if (locked) toggle.setAttribute("aria-describedby", hintEl.id); else toggle.removeAttribute("aria-describedby"); }
-        if (logEl) {
-          logEl.textContent = p[atCol]
-            ? `${fmtDate(p[atCol])} 수신 ${p[col] ? "동의" : "동의 철회"} 처리됨`
-            : locked ? "" : "아직 수신에 동의하지 않았습니다.";
-        }
-      });
-      toggle.addEventListener("change", async () => {
-        const want = toggle.checked;
-        toggle.disabled = true;
-        // 그 채널 열 하나만 보낸다. 한 채널을 꺼도 다른 채널은 바뀌지 않는다.
-        const { data, error } = await sb().from("profiles").update({ [col]: want }).eq("id", user.id).select().maybeSingle();
-        toggle.disabled = false;
-        if (error || !data) { toggle.checked = !want; msg(mout, error ? errText(error) : "저장하지 못했습니다."); return; }
-        apply(data);
-        if (!!data[col] !== want) { msg(mout, PHONE_NEEDED); return; } // 서버가 번호 없는 문자 동의를 기록하지 않은 경우
-        msg(mout, mktResult(data[atCol], label, want), "ok");
-      });
+    const toggle = $("#mktToggle");
+    const isNew = () => !!adNow && adNow.state === "new";
+    const adsAt = (p) => { // 지금 상태를 만든 시각: 켜져 있으면 남아 있는 동의, 꺼져 있으면 마지막으로 바꾼 때
+      const on = [isNew() && adNow.agreed && adNow.at, oldAdOn(p) && oldAdAt(p)].filter(Boolean);
+      return (on.length ? on : [isNew() && adNow.at, oldAdAt(p)].filter(Boolean)).sort((a, b) => new Date(a) - new Date(b)).pop() || null;
     };
-    wireSwitch($("#mktToggle"), $("#mktLog"), "marketing_opt_in", "marketing_opt_in_at", "이메일");
-    if (hasCol(profile, "marketing_sms_opt_in")) {
-      show($("#mktSmsRow"));
-      wireSwitch($("#mktSmsToggle"), $("#mktSmsLog"), "marketing_sms_opt_in", "marketing_sms_opt_in_at", "문자", $("#mktSmsHint"));
-    }
+    let adsLost = false; // 바꾸다가 예전 칸의 실제 값을 확인하지 못함
+    // 상태를 모르지만 예전 동의가 남아 있을 때만 보이는 끄기 단추(번호 확인 화면과 같은 단추)
+    const adsOff = Object.assign(document.createElement("button"), { type: "button", className: "text-btn", id: "pvAdsOff", textContent: "마케팅 정보 수신 끄기" });
+    mout.before(adsOff);
+    painters.push((p) => {
+      const unknown = !adNow || adsLost;
+      const on = !unknown && ((isNew() && adNow.agreed === true) || oldAdOn(p));
+      const at = unknown ? null : adsAt(p);
+      toggle.checked = on;
+      toggle.disabled = unknown;
+      show(toggle.closest(".switch-row"), !unknown); // 모를 때는 꺼진 것처럼 보이지 않게 숨긴다
+      show(adsOff, unknown && oldAdOn(p));
+      adsOff.style.display = adsOff.hidden ? "none" : ""; // .text-btn 이 display 를 정해도 보이지 않게 한다
+      $("#mktLog").textContent = at ? `${fmtDate(at)} 수신 ${on ? "동의" : "동의 철회"} 처리됨` : unknown ? "" : "아직 수신에 동의하지 않았습니다.";
+    });
+    if (!adNow) msg(mout, AD_UNKNOWN);
+    const setAds = async (want) => {
+      toggle.disabled = true;
+      let ok = false;
+      let row = profile;
+      if (!want) ({ row, ok } = await adAllOff(user, profile));                       // 새 동의와 예전 동의를 모두 끈다
+      else if (isNew()) {                                                             // 새 회원은 새 기록에만 동의를 저장한다
+        const saved = await adSave(user, true, toggle.dataset.version);
+        ok = !!saved;
+        adNow = saved || await adStatus(user);
+      } else ({ row, ok } = await oldAdSave(user, profile, true));
+      adsLost = !row;
+      apply(row || profile);
+      if (!adNow || adsLost) msg(mout, AD_UNKNOWN);
+      else if (ok) msg(mout, mktResult(adsAt(profile), "", want), "ok");
+      else msg(mout, "모두 저장하지 못했습니다. 지금 저장된 상태를 다시 표시했습니다.");
+    };
+    toggle.addEventListener("change", () => setAds(toggle.checked));
+    adsOff.addEventListener("click", () => busy(adsOff, "끄는 중…", () => setAds(false)));
 
     // 목표 대학 입시 정보 알림: 신청 목록을 그리고, 로그인 전에 고른 대학이 있으면 저장한다.
     // 휴대전화 번호가 없으면 저장하지 않고, 번호를 입력하면 신청된다고 알린다(이미 신청한 알림의 목록·해제는 그대로 된다).
@@ -816,7 +1434,7 @@
     };
     const flushAndDraw = async () => {
       const note = $("#alertNeedPhone");
-      if (needsPhone(profile)) {
+      if (!pvActive && needsPhone(profile)) {
         const pend = alerts.getPending().map((x) => x && x.univ).filter((u) => ALERT_UNIVS.includes(u));
         if (note) note.textContent = pend.length ? `고른 대학(${pend.join("·")})의 알림은 위에서 휴대전화 번호를 입력하면 신청됩니다.` : "";
         show(note, !!pend.length);
@@ -836,24 +1454,20 @@
       const pf2 = $("#phoneForm");
       const tel = $("#phTel");
       const telErr = $("#phTelErr");
-      const sms = $("#phSms");
       const pmsg = $("#phoneMsg");
-      const smsOn = hasCol(profile, "marketing_sms_opt_in");
-      show($("#phSmsRow"), smsOn);
+      show($("#phSmsRow"), false); // 브라우저에 남은 옛 화면의 문자 전용 동의 칸은 쓰지 않는다
       tel.addEventListener("blur", () => { if (!phoneProblem(tel.value)) tel.value = fmtPhone(tel.value); });
       pf2.addEventListener("submit", async (e) => {
         e.preventDefault();
         msg(pmsg, "");
         if (!setErr(tel, telErr, phoneProblem(tel.value))) { focusEl(tel); return; }
         const row = { phone: normalizePhone(tel.value) };
-        if (smsOn && sms.checked) row.marketing_sms_opt_in = true;
         await busy($('button[type="submit"]', pf2), "저장하는 중…", async () => {
           const { data, error } = await sb().from("profiles").update(row).eq("id", user.id).select().maybeSingle();
           if (isPhoneFormatErr(error)) { setErr(tel, telErr, PHONE_INVALID); focusEl(tel); return; }
           if (error || !data) { msg(pmsg, error ? errText(error) : "저장하지 못했습니다. 다시 로그인해 주세요."); return; }
-          apply(data); // 카드가 사라지고 번호 표시·문자 스위치가 풀리며, 회원 정보에 번호 칸이 나타난다(다른 칸의 입력은 그대로 둔다)
-          msg(out, "휴대전화 번호를 저장했습니다." + (row.marketing_sms_opt_in && data.marketing_sms_opt_in
-            ? " " + mktResult(data.marketing_sms_opt_in_at, "문자", true) : ""), "ok");
+          apply(data); // 카드가 사라지고 번호가 표시되며, 회원 정보에 번호 칸이 나타난다(다른 칸의 입력은 그대로 둔다)
+          msg(out, "휴대전화 번호를 저장했습니다.", "ok");
           out.setAttribute("tabindex", "-1"); // 카드가 사라지므로 초점을 안내문으로 옮긴다
           focusEl(out);
           await flushAndDraw(); // 번호가 없어 미뤄 둔 알림 신청
@@ -902,18 +1516,29 @@
       });
     });
 
-    // 회원 탈퇴
+    wireWithdrawal();
+  }
+
+  // 회원 탈퇴(마이페이지와 번호 확인 화면이 함께 쓴다)
+  let withdrawalWired = false;
+  function wireWithdrawal() {
+    if (withdrawalWired) return;
+    withdrawalWired = true;
     const delInput = $("#delConfirm");
     const delBtn = $("#delBtn");
     delInput.addEventListener("input", () => { delBtn.disabled = delInput.value.trim() !== "탈퇴"; });
     delBtn.addEventListener("click", async () => {
-      if (!window.confirm("정말 탈퇴하시겠습니까? 회원 정보가 바로 삭제되며 되돌릴 수 없습니다.")) return;
+      if (!window.confirm("정말 탈퇴하시겠습니까? 회원 정보가 바로 삭제되며 되돌릴 수 없습니다."
+        + ($("#pvKeepNote") ? " 번호 확인 문자를 요청한 적이 있다면, 우리 서비스에는 문자 발송 한도를 위한 기록이 화면의 안내대로 더 남습니다. " + PV_NOTICE.leaveSender : ""))) return;
       await busy(delBtn, "탈퇴 처리 중…", async () => {
         const { error } = await sb().rpc("delete_my_account");
         if (error) { msg($("#delMsg"), errText(error)); return; }
         await sb().auth.signOut({ scope: "local" }).catch(() => {});
         storage.removeItem(STORAGE_KEY);
         setNavSignedOut();
+        if (pvScreen) pvScreen.stop();
+            if ($("#pvAlerts")) $("#pvAlerts").remove(); // 탈퇴한 회원의 알림 목록을 화면에 남기지 않는다
+        show($("#pvTools"), false);
         show($("#acct"), false);
         msg($("#authMsg"), "");
         show($("#deletedCard"));
@@ -951,13 +1576,15 @@
     // 휴대전화용 DB 설정 전이면 목록에 phone 열이 없다 → 새 칸은 '-' 로 두고 안내한다
     const phoneReady = !rows.length || hasCol(rows[0], "phone");
     if (!phoneReady) msg(out, "휴대전화 번호용 데이터베이스 설정(20261002000000_phone.sql)이 아직 적용되지 않았습니다.", "info");
-    // 발송 대상: 그 채널 수신에 동의했고 이메일 인증과 가입 마무리를 끝낸 회원.
-    // 번호는 인증하지 않고 받으므로, 메일 인증 전 계정의 동의는 본인 것인지 확인되지 않았다(남의 번호·이메일일 수 있다).
+    // 여기의 수신 값은 예전 칸(profiles)의 값이다. 새 회원의 동의가 아니므로 광고를 보낼 회원을 고르는 데 쓰지 않는다.
+    // 아래 두 조건은 거르기와 세기에만 쓴다: 예전 값이 있고 이메일 인증과 가입 마무리를 끝낸 회원(문자는 번호도 있음).
+    const OLD_ADS = "예전 동의 값";
+    const NOT_FOR_ADS = "(발송에 쓰지 않음)";
     const status = (r) => (!r.email_confirmed ? "메일 인증 전" : !r.profile_completed ? "가입 마무리 전" : "");
     const emailTarget = (r) => !!r.marketing_opt_in && r.email_confirmed && r.profile_completed;
     const smsTarget = (r) => !!r.marketing_sms_opt_in && !!r.phone && r.email_confirmed && r.profile_completed;
-    // 표·CSV 의 수신 동의 칸: 발송 대상이 아닌 동의는 「동의(메일 인증 전)」처럼 구분해 적는다
-    const optCell = (on, target, r, at) => (!on ? "" : target ? "동의" : `동의(${status(r) || "휴대전화 번호 없음"})`) + (on && at ? ` (${at})` : "");
+    // 표·CSV 의 예전 동의 값 칸: 위 조건에 맞지 않으면 「있음(메일 인증 전)」처럼 구분해 적는다
+    const optCell = (on, target, r, at) => (!on ? "" : target ? `${OLD_ADS}: 있음` : `${OLD_ADS}: 있음(${status(r) || "휴대전화 번호 없음"})`) + (on && at ? ` (${at})` : "");
     const count = (fn) => rows.filter(fn).length;
     const stats = [
       ["전체 회원", rows.length],
@@ -966,8 +1593,8 @@
       ["기타", count((r) => r.member_type === "기타")],
       ["가입 마무리 전", count((r) => !r.profile_completed || !r.email_confirmed)],
       ["휴대전화 번호 미입력", phoneReady ? count((r) => r.profile_completed && !r.phone) : "-"],
-      ["이메일 수신 동의", count(emailTarget)],
-      ["문자 수신 동의", phoneReady ? count(smsTarget) : "-"],
+      [`이메일 ${OLD_ADS}${NOT_FOR_ADS}`, count(emailTarget)],
+      [`문자 ${OLD_ADS}${NOT_FOR_ADS}`, phoneReady ? count(smsTarget) : "-"],
     ];
     $("#admStats").replaceChildren(...stats.map(([label, n]) => {
       const d = document.createElement("div");
@@ -993,8 +1620,8 @@
       ["휴대전화", (r) => (r.phone ? fmtPhone(r.phone) : "")],
       ["구분", (r) => r.member_type],
       ["학년", (r) => r.grade],
-      ["이메일 수신", (r) => optCell(r.marketing_opt_in, emailTarget(r), r, fmtDate(r.marketing_opt_in_at))],
-      ["문자 수신", (r) => optCell(r.marketing_sms_opt_in, smsTarget(r), r, fmtDate(r.marketing_sms_opt_in_at))],
+      [`이메일 ${OLD_ADS}${NOT_FOR_ADS}`, (r) => optCell(r.marketing_opt_in, emailTarget(r), r, fmtDate(r.marketing_opt_in_at))],
+      [`문자 ${OLD_ADS}${NOT_FOR_ADS}`, (r) => optCell(r.marketing_sms_opt_in, smsTarget(r), r, fmtDate(r.marketing_sms_opt_in_at))],
       ["가입 방식", provider],
       ["최근 로그인", (r) => fmtDateTime(r.last_sign_in_at)],
     ];
@@ -1017,15 +1644,16 @@
     render();
 
     // CSV 는 화면 필터를 따른다. 휴대전화는 010-1234-5678 꼴(숫자만 내보내면 엑셀에서 앞자리 0 이 사라진다).
-    // 발송 대상 칸: 필터 없이 내려받은 파일에서도 보낼 수 있는 회원(동의 + 이메일 인증 + 가입 마무리)만 「대상」으로 적힌다.
+    // 예전 동의 값은 머리글에도 「발송에 쓰지 않음」을 적는다. 저장된 값과 일시는 그대로 내보낸다.
     $("#admCsv").addEventListener("click", () => downloadCsv("snucoach-members",
       ["가입일시", "이름", "이메일", "휴대전화", "회원 구분", "학년",
-        "이메일 수신 동의", "이메일 발송 대상", "이메일 동의·철회 일시", "문자 수신 동의", "문자 발송 대상", "문자 동의·철회 일시",
+        `이메일 ${OLD_ADS}${NOT_FOR_ADS}`, `이메일 ${OLD_ADS}: 인증·가입 완료${NOT_FOR_ADS}`, `이메일 ${OLD_ADS}의 일시${NOT_FOR_ADS}`,
+        `문자 ${OLD_ADS}${NOT_FOR_ADS}`, `문자 ${OLD_ADS}: 인증·가입 완료, 번호 있음${NOT_FOR_ADS}`, `문자 ${OLD_ADS}의 일시${NOT_FOR_ADS}`,
         "가입 방식", "이메일 인증", "가입 마무리", "최근 로그인"],
       shown.map((r) => [
         fmtDateTime(r.created_at), r.name, r.email, r.phone ? fmtPhone(r.phone) : "", r.member_type, r.grade,
-        optCell(r.marketing_opt_in, emailTarget(r), r) || "미동의", emailTarget(r) ? "대상" : "제외", r.marketing_opt_in_at ? fmtDateTime(r.marketing_opt_in_at) : "",
-        optCell(r.marketing_sms_opt_in, smsTarget(r), r) || "미동의", smsTarget(r) ? "대상" : "제외", r.marketing_sms_opt_in_at ? fmtDateTime(r.marketing_sms_opt_in_at) : "",
+        optCell(r.marketing_opt_in, emailTarget(r), r) || `${OLD_ADS}: 없음`, emailTarget(r) ? "예" : "아니요", r.marketing_opt_in_at ? fmtDateTime(r.marketing_opt_in_at) : "",
+        optCell(r.marketing_sms_opt_in, smsTarget(r), r) || `${OLD_ADS}: 없음`, smsTarget(r) ? "예" : "아니요", r.marketing_sms_opt_in_at ? fmtDateTime(r.marketing_sms_opt_in_at) : "",
         provider(r), r.email_confirmed ? "완료" : "전",
         r.profile_completed ? "완료" : "전", r.last_sign_in_at ? fmtDateTime(r.last_sign_in_at) : "",
       ])));
@@ -1535,7 +2163,11 @@
       const { data: row, error } = await sb().from("profiles").select("*").eq("id", data.session.user.id).maybeSingle();
       if (error) return { state: "error", error };
       if (!isComplete(row)) return { state: "onboarding" };
-      return { state: needsPhone(row) ? "phone" : "ok" };
+      if (!needsPhone(row)) return { state: "ok" };
+      // 번호 확인이 켜져 있으면 예전 번호 칸은 기존 회원만 쓴다. 새 회원이 확인 전이면 마이페이지로 보내 확인하게 한다.
+      const who = PV_MODE === "on" ? await pvStatus() : { state: "off" };
+      if (!who) return { state: "error", error: { code: "unknown" } };
+      return { state: { off: "phone", exempt: "phone", verified: "ok", needed: "onboarding" }[who.state] || "error" };
     },
     // 알림 신청 창에서 받은 휴대전화 번호 저장. 실패하면 { error: { code, message } }
     async savePhone(raw) {
@@ -1543,6 +2175,11 @@
       if (bad) return { error: { code: "phone_invalid", message: bad } };
       const { data } = await sb().auth.getSession();
       if (!data.session) return { error: { code: "signed_out", message: "다시 로그인해 주세요." } };
+      if (PV_MODE === "on") {   // 새 회원이거나 확인하지 못했으면 예전 번호 칸에 저장하지 않는다
+        const who = await pvStatus();
+        if (!who) return { error: { code: "unknown", message: "회원 상태를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요." } };
+        if (!["off", "exempt"].includes(who.state)) return { error: { code: "not_here", message: "이 창에서는 번호를 저장할 수 없습니다. 마이페이지를 확인해 주세요." } };
+      }
       const { data: row, error } = await sb().from("profiles").update({ phone: normalizePhone(raw) }).eq("id", data.session.user.id).select("id").maybeSingle();
       if (error) return { error: { code: error.code, message: isPhoneFormatErr(error) ? PHONE_INVALID : errText(error) } };
       return { error: row ? null : { code: "not_found", message: "저장하지 못했습니다. 다시 로그인해 주세요." } };
@@ -1620,7 +2257,64 @@
       return { data, error: error || (data ? null : { code: "not_found" }) };
     },
   };
-  window.SnucoachAuth = { ok: !problem && libOk, alerts, reviews };
+
+  // ── 회원용 지도 글 ──
+  // 글을 줄지는 서버(map_page_read)만 정한다. 글을 브라우저 저장소에 두지 않고, 요청마다 다시 확인한다.
+  // 로그아웃했거나 회원이 바뀌었으면 error 가 아니라 signed-out 을 준다(error 면 지도가 열린 글을 그대로 둔다).
+  let textMember = "";   // 지금 화면에 열린 글을 받은 회원
+  const savedMember = () => tryDo(() => JSON.parse(storage.getItem(STORAGE_KEY)).user.id, "") || "";
+  async function readText(file) {
+    const had = !!savedMember();
+    let r = null;
+    try { r = await sb().auth.getSession(); } catch (e) { r = { data: {}, error: e }; }
+    const session = r.data && r.data.session;
+    if (!session) {
+      // 저장된 로그인이 남아 있고 연결만 실패했으면 아직 모르는 것이다
+      return savedMember() && isNetworkError(r.error) ? { state: "error" } : { state: "signed-out", ...(had ? { expired: true } : {}) };
+    }
+    const stopper = new AbortController();
+    const timer = setTimeout(() => stopper.abort(), PV_LIMIT);
+    let got = null;
+    let status = 0;
+    try {
+      const answer = await fetch(CFG.url.replace(/\/+$/, "") + "/rest/v1/rpc/map_page_read", {
+        method: "POST", signal: stopper.signal, cache: "no-store", credentials: "omit", redirect: "error",
+        headers: { apikey: CFG.key, Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_file: String(file) }),
+      });
+      status = answer.status;
+      if (answer.ok) got = await answer.json();
+    } catch (e) { /* 아래에서 모른다고 답한다 */ } finally { clearTimeout(timer); }
+    if (savedMember() !== session.user.id) return { state: "signed-out" };   // 기다리는 동안 로그아웃하거나 회원이 바뀜
+    if (status === 401) return { state: "signed-out", expired: true };
+    if (got && got.state === "ok") {
+      return got.parts && typeof got.parts === "object" ? { state: "ok", parts: got.parts, member: session.user.id } : { state: "error" };
+    }
+    return { state: got && typeof got.state === "string" ? got.state : "error" };
+  }
+  const texts = {
+    async get(file) {
+      let r = await readText(file);
+      if (r.state === "error" && textMember && savedMember() !== textMember) r = { state: "signed-out" };
+      if (r.state === "ok") {
+        textMember = r.member;
+        mapReturn.clear();
+        return { state: "ok", parts: r.parts };
+      }
+      if (r.state !== "error") textMember = "";
+      mapReturn.save(mapReturn.here());   // 로그인이나 인증을 마치면 이 지도로 돌아온다
+      return r;
+    },
+  };
+  // 글이 열린 동안 다른 탭에서 로그아웃하거나 회원이 바뀌면, 페이지를 다시 열어 글을 닫는다.
+  window.addEventListener("storage", (e) => {
+    if (textMember && (e.key === STORAGE_KEY || e.key === null) && savedMember() !== textMember) {
+      textMember = "";
+      location.reload();
+    }
+  });
+
+  window.SnucoachAuth = { ok: !problem && libOk, alerts, reviews, texts };
   if (!PAGE) return; // 회원 페이지가 아니면(대학 라인 잡기 등) 도구만 내놓고 끝
 
   if (problem === "missing") { stop("회원 기능을 준비하고 있습니다. 문의는 카카오톡 채널로 부탁드립니다.", "info"); return; }

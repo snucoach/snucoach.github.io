@@ -281,7 +281,7 @@
       document.head.appendChild(s);
     });
     authP = (window.supabase ? Promise.resolve() : add("assets/vendor/supabase-js-2.117.2.js"))
-      .then(() => (window.SnucoachAuth ? null : add("assets/js/auth.js?v=a7")))
+      .then(() => (window.SnucoachAuth ? null : add("assets/js/auth.js?v=a8")))
       .then(() => {
         const A = window.SnucoachAuth;
         if (!A || !A.ok || !A.reviews) throw new Error("auth");
