@@ -14,5 +14,5 @@ window.SNUCOACH_AUTH = Object.freeze({
   // 번호 확인. false: 꺼짐(새 파일도 새 DB 함수도 부르지 않음)
   //   "pilot": account.html?phone-check=1 로 연 화면만 서버에 물어봄(대상은 서버가 정한 주인 계정뿐)
   //   true: 새 회원에게 켬(서버 설정도 켜져 있어야 함)
-  phoneVerify: "pilot"
+  phoneVerify: true
 });
