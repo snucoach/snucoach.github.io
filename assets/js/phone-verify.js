@@ -55,27 +55,13 @@
     unknown: "문자가 보내졌는지 확인하지 못했습니다. 문자가 오면 입력하고, 오지 않으면 다시 받아 주세요.",
   };
   const MARKUP = `
-      <p class="auth-eyebrow">가입 마무리</p>
       <h1 class="auth-title" id="pvTitle" tabindex="-1">휴대전화 번호 확인</h1>
-      <p class="auth-sub">문자로 받은 인증번호를 입력하면 휴대전화 번호 확인이 끝납니다.</p>
-      <div class="pv-why">
-        <b>번호를 받는 이유</b>
-        <ul>
-          <li>중복 가입 방지</li>
-          <li>모집 문자(동의한 회원에게만)</li>
-        </ul>
-        <details class="pv-more" id="pvMore">
-          <summary>문자 · 보관 · 탈퇴 안내</summary>
-          <div id="pvMoreText"></div>
-        </details>
-      </div>
       <div class="auth-msg" id="pvMsg" role="alert" hidden></div>
       <p class="pv-live" id="pvLive" role="status"></p>
       <form class="auth-form" id="pvPhoneForm" method="post" action="#" novalidate>
         <div class="field">
           <label for="pvPhone">휴대전화 번호</label>
-          <input type="tel" id="pvPhone" inputmode="tel" autocomplete="tel" maxlength="20" required aria-describedby="pvPhoneHint pvPhoneErr">
-          <p class="field-hint" id="pvPhoneHint">본인이 쓰는 번호를 입력해 주세요. 숫자만 입력해도 됩니다.</p>
+          <input type="tel" id="pvPhone" inputmode="tel" autocomplete="tel" maxlength="20" required aria-describedby="pvPhoneErr">
           <p class="field-err" id="pvPhoneErr"></p>
         </div>
         <button class="btn btn-primary auth-btn" id="pvPhoneBtn" type="submit">인증번호 받기</button>
@@ -107,7 +93,7 @@
           <li>계속 오지 않으면 카카오톡 채널로 문의해 주세요.</li>
         </ul>
       </details>
-      <p class="pv-note">도움이 필요하면 <a href="https://pf.kakao.com/_wiwxmG/chat" target="_blank" rel="noopener">카카오톡 채널로 문의</a>해 주세요. 개인정보를 어떻게 쓰는지는 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에서 볼 수 있습니다.</p>`;
+`;
 
   // 입력한 번호를 서버 형식(8210 + 숫자 8자리)으로 바꾼다. 맞지 않으면 빈 값.
   function toServerPhone(value) {
@@ -133,7 +119,7 @@
       .finally(() => clearTimeout(timer));
   }
 
-  // options: { client, userId, status, intro, notice, before, onVerified(다른 화면에서 마쳤는지), onSignOut }
+  // options: { client, userId, status, intro, before, onVerified(다른 화면에서 마쳤는지), onSignOut }
   // 돌려주는 stop() 은 탈퇴처럼 다른 곳에서 화면을 끝낼 때 쓴다.
   function start(options) {
     const { client, userId } = options;
@@ -150,10 +136,6 @@
       codeForm: $("pvCodeForm"), code: $("pvCode"), codeErr: $("pvCodeErr"), codeBtn: $("pvCodeBtn"),
       sent: $("pvSent"), time: $("pvTime"), resend: $("pvResend"), edit: $("pvEdit"), back: $("pvBack"), help: $("pvHelp"), out: $("pvSignOut"),
     };
-    // 보관 문구는 auth.js 의 PV_NOTICE 한곳에서만 정한다.
-    const n = options.notice;
-    $("pvMoreText").append(...[n.sender, n.keepUnverified, n.keepVerified, n.keepRecord, n.oldTab, "자세한 내용은 개인정보처리방침에서 확인해 주세요."]
-      .map((t) => Object.assign(document.createElement("p"), { textContent: t })));
     let status = options.status;
     let statusAt = 0;        // 상태를 읽은 때. 절전 시간을 빼는 시계도 있어서 두 시계로 나이를 잰다
     let wallAt = 0;

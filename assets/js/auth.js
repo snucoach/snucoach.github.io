@@ -38,16 +38,12 @@
   //   번호 카드, 문자 수신 스위치를 보이지 않게 한다(저장된 값은 그대로 둔다).
   const PV_MODE = CFG.phoneVerify === true ? "on" : CFG.phoneVerify === "pilot" ? "pilot" : "off";
   const PV_STATES = ["off", "exempt", "needed", "verified", "email", "blocked"];
-  const PV_FILES = { js: "assets/js/phone-verify.js?v=3", css: "assets/css/phone-verify.css?v=3" };
+  const PV_FILES = { js: "assets/js/phone-verify.js?v=4", css: "assets/css/phone-verify.css?v=3" };
   // 번호 확인 안내(주인 확인 전 초안). 가입, 가입 마무리, 번호 확인, 탈퇴 화면이 모두 이 문구를 쓴다.
   // 보관 방법이 정해지면 여기에서만 바꾼다. 다른 선택의 문구는 설계.md 6장에 있다.
   const PV_NOTICE = Object.freeze({
     use: "휴대전화 번호는 중복 가입 방지와 모집 문자에 사용합니다. 모집 문자는 동의한 회원에게만 보냅니다.",
-    sender: "인증번호 문자는 문자 발송 업체를 통해 보내며, 업체가 번호와 문자 내용을 보관합니다.",
-    keepUnverified: "번호 확인을 요청했지만 마치지 않은 번호는 요청한 지 24시간이 지난 뒤 정리할 때 지웁니다. 정리가 늦어지면 더 오래 남을 수 있습니다.",
-    keepVerified: "확인한 번호는 탈퇴하면 지웁니다.",
     keepRecord: "같은 번호로 문자가 너무 많이 가지 않도록, 번호를 알아보기 어렵게 바꾼 기록을 탈퇴와 관계없이 24시간 동안 남긴 뒤 정리할 때 지웁니다. 정리가 늦어지면 더 오래 남을 수 있습니다.",
-    oldTab: "예전 가입 화면에서 보낸 번호나 마케팅 정보 수신 동의가 있다면, 확인한 번호나 새 수신 동의로 쓰지 않습니다. 이 값은 자동으로 지워질 수도 있고, 회원 정보에 남을 수도 있습니다.",
     // 탈퇴할 때는 우리 서비스의 기록과 문자 발송 업체의 보관을 나눈다. 업체의 보관 기간은 확정하기 전이라 화면에 적지 않는다.
     leaveOurs: "번호 확인 문자를 요청한 적이 있다면, 우리 서비스에는 다음 기록이 더 남습니다.",
     leaveSender: "인증번호 문자를 보냈다면, 문자 발송 업체에는 번호와 문자 내용이 남습니다. 우리 서비스에서 탈퇴해도 업체의 기록이 함께 지워지지는 않습니다.",
@@ -114,7 +110,7 @@
     lines(priCells[0], [...priCells[0].childNodes], [PV_NOTICE.use]);
     const until = document.createElement("b");
     until.textContent = "회원 탈퇴 시까지";
-    lines(priCells[2], [until, ". 로그인 기록은 3개월"], [PV_NOTICE.keepVerified, PV_NOTICE.keepUnverified, PV_NOTICE.keepRecord, PV_NOTICE.sender]);
+    lines(priCells[2], [until, ". 로그인 기록은 3개월"], []);
     // 브라우저가 되살린 체크처럼, 바뀌기 전의 내용에 한 개인정보 동의는 쓰지 않는다. 바뀐 필수 항목만 풀고 나머지는 그대로 둔다.
     const agree = $('[data-agree="privacy"]', box);
     if (agree.checked) {
@@ -960,7 +956,7 @@
       }
       renderOnboarding(user, profile || {}, fromReviews, pv);
     } else {
-      const intro = !notice ? "" : (/이메일 인증/.test(notice[0]) ? "이메일 인증이 완료되었습니다. " : "") + "휴대전화 번호 확인이 남아 있습니다.";
+      const intro = !notice ? "" : (/이메일 인증/.test(notice[0]) ? "이메일 인증이 완료되었습니다." : "");
       // 지도에서 왔거나 로그인 · 인증을 막 마쳤을 때만 보던 지도로 돌아간다. 평소에 연 마이페이지는 그대로 둔다.
       const next = (back) => {
         if (goReviews) location.replace("reviews.html#member-reviews");
@@ -983,7 +979,7 @@
       return;
     }
     pvScreen = window.SnucoachPhoneVerify.start({
-      client: sb(), userId: user.id, status: pv, intro, notice: PV_NOTICE, before: $("#acct"), onSignOut: signOutHere,
+      client: sb(), userId: user.id, status: pv, intro, before: $("#acct"), onSignOut: signOutHere,
       onVerified: (elsewhere) => {
         pvScreen = null;
         try {
@@ -998,7 +994,6 @@
         }
       },
     });
-    openOwnTools(user, profile);
   }
   // 다음으로 넘어가지 못할 때: 다시 시도, 로그아웃과 함께 본인이 할 수 있는 일을 보여 준다.
   // profile 이 null 이면(이용할 수 없는 계정) 로그아웃과 다시 시도만 보여 준다.
@@ -1271,7 +1266,7 @@
         if (isPhoneFormatErr(error) && prof.phoneError(PHONE_INVALID)) return;
         if (error || !data) { msg(out, error ? errText(error) : "회원 정보를 찾지 못했습니다. 카카오톡 채널로 문의해 주세요."); return; }
         show(card, false);
-        await afterPhone(user, data, pv, "회원 정보를 저장했습니다. 휴대전화 번호 확인이 남아 있습니다.", () => {
+        await afterPhone(user, data, pv, "", () => {
           if (!data.marketing_opt_in && mapReturn.go()) return;   // 수신 동의 처리 결과를 알려야 하면 아래 화면에서 알린다
           renderAccount(user, data, ["가입이 완료되었습니다. 스누코치 회원이 되신 걸 환영합니다!", "ok", true]);
           if (fromReviews) {

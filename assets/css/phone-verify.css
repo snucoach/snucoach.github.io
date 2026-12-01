@@ -2,6 +2,7 @@
 .pv-card [hidden] { display: none !important; }
 .pv-card { color: #111; word-break: keep-all; overflow-wrap: anywhere; }
 .pv-card .auth-sub { margin-bottom: 24px; }
+.pv-card .auth-title { margin-bottom: 32px; }
 .pv-card .auth-title:focus { outline: none; }
 .pv-why { margin: 0 0 32px; padding: 20px 20px 12px; border-radius: 14px; background: #F6F7FB; font-size: 15px; line-height: 1.75; }
 .pv-why b { display: block; margin-bottom: 10px; color: #0F0F70; }
