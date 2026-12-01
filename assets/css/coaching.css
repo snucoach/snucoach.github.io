@@ -133,7 +133,7 @@
 @media(max-width:374px){.kc-flow{grid-template-columns:84px auto minmax(0,1fr);gap:8px}.kc-flow .side{width:20px;height:29px;margin:0 4.5px}.kc-dn li{gap:8px}.kc-only{gap:10px}}
 
 /* 손글씨(비문학 지도와 같은 글씨체): 짧은 강조 문장에만. 억지로 굵게 만들지 않는다. 글꼴이 늦거나 막히면 비슷한 폭의 기본 글꼴로 먼저 보인다 */
-@font-face{font-family:"Coaching Hand";src:url("../fonts/coaching-hand2.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Coaching Hand";src:url("../fonts/coaching-hand3.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Coaching Hand Fallback";src:local("Apple SD Gothic Neo"),local("AppleSDGothicNeo-Regular"),local("Malgun Gothic"),local("Noto Sans CJK KR"),local("Noto Sans KR");size-adjust:74%}
 .kc .kc-hand{font-family:"Coaching Hand","Coaching Hand Fallback","Pretendard Variable",sans-serif;font-weight:400;font-synthesis:none;letter-spacing:0;line-height:1.28;color:#111}
 .kc .kc-hero>.kc-hand,.kc .kc-t.kc-hand{font-size:35px}
@@ -299,13 +299,24 @@
 @media(min-width:760px){.kc .kc-way>.kc-hand{margin:32px 0 104px}}
 
 /* ===== 2026-12-01 정원님 요청 열 가지 ===== */
-/* 맨 위 공지 한 줄: 전체를 누르면 상세 안내로 */
-.kc-top{display:flex;align-items:center;justify-content:center;gap:12px;min-height:56px;padding:11px 20px;background:#ECECF7;color:#111;font-size:14px;line-height:1.5;letter-spacing:-.03em;text-decoration:none;word-break:keep-all;-webkit-tap-highlight-color:transparent}
+/* 맨 위 공지: 스크롤해도 메뉴 바로 아래에 남는다. 왼쪽을 누르면 상세 안내, X 를 누르면 닫힌다(그 창을 닫을 때까지) */
+.kc-top{position:sticky;top:var(--nav-h);z-index:40;display:flex;align-items:stretch;background:#ECECF7;transition:top .28s var(--ease-out)}
+.kc-top[hidden]{display:none}
+.kc-top a{display:flex;flex:1;align-items:center;justify-content:center;gap:10px;min-width:0;min-height:56px;padding:10px 4px 10px 20px;color:#111;font-size:14px;line-height:1.5;letter-spacing:-.03em;text-decoration:none!important;word-break:keep-all;-webkit-tap-highlight-color:transparent}
 .kc-top b{font-weight:700;color:#0F0F70}
 .kc-top .nb{display:inline-block}
 .kc-top svg{flex:none}
-.kc-top:hover{background:#E2E3F3}
-.kc-top:focus-visible{outline:3px solid #0F0F70;outline-offset:-3px}
+.kc-x{display:grid;flex:none;place-items:center;width:52px;padding:0;border:0;background:none;cursor:pointer}
+.kc-top a:hover,.kc-x:hover{background:#E2E3F3}
+.kc-top a:focus-visible,.kc-x:focus-visible{outline:3px solid #0F0F70;outline-offset:-3px}
+@media(max-width:640px){
+  .kc-top{top:var(--tabs-h)}
+  html.nav-peek .kc-top{top:calc(var(--nav-h) + var(--tabs-h))}
+  .kc-top a{justify-content:space-between}
+}
+/* 제목으로 바로 갈 때 공지에 가리지 않게 */
+.p-coaching2:has(.kc-top:not([hidden])) :is(.wrap[id],#d-price,#d-rep){scroll-margin-top:68px}
+@media(prefers-reduced-motion:reduce){.kc-top{transition:none}}
 /* 첫머리: 홈의 서울대 정문 클립을 작게 */
 .kc-hero .ld.dv{width:min(264px,72%)!important;margin:0 auto 40px}
 .kc .dv video,.kc .dv img{height:100%;max-width:none}
@@ -350,22 +361,20 @@
 .kc-dn{gap:14px}
 .kc-up{gap:8px}
 
-/* 5 · 6단계: 책을 올려 두는 바탕 */
-.kc-books{margin:28px calc(var(--sp-para) - var(--pad)) 0;padding:36px 20px;border-radius:24px;background:#ECECF7;gap:16px}
-.kc-books img{filter:drop-shadow(0 10px 12px rgba(17,17,60,.22))}
-.kc-rep{gap:0;margin:28px calc(var(--sp-para) - var(--pad)) 0}
-.kc-stage{display:grid;place-items:center;padding:40px 20px;border-radius:24px;background:#ECECF7}
-.kc .kc-stage img{width:auto;height:296px;filter:drop-shadow(0 18px 20px rgba(17,17,60,.2))}
-.kc-toc{margin-top:16px;border:1.5px solid #111;border-radius:24px;background:#fff;text-align:center}
-.kc-part{padding:34px 16px 32px}
+/* 5단계: 책 세 권 */
+.kc-books{margin-top:32px;gap:18px}
+.kc-books img{filter:drop-shadow(0 10px 12px rgba(17,17,60,.2))}
+/* 6단계: 책이 카드 위에 걸쳐 서고, 아래로 그 책의 구성이 이어진다 */
+.kc-rep{display:flow-root;margin:40px calc(var(--sp-para) - var(--pad)) 0}
+.kc-toc{margin-top:172px;padding:0 22px;border:1.5px solid #111;border-radius:24px;background:#fff;text-align:center}
+.kc .kc-cover{width:auto;height:288px;margin:-172px auto 0;filter:drop-shadow(0 16px 18px rgba(17,17,60,.22))}
+.kc-part{padding:36px 0 34px}
 .kc-part+.kc-part{border-top:1px solid #CFD0DE}
 .kc .kc-toc h4{display:grid;justify-items:center;gap:14px;font-size:23px;font-weight:800;line-height:1.35}
 .kc-toc h4 span{padding:6px 18px;border-radius:99px;background:#0F0F70;color:#fff;font-size:15px;font-weight:700;line-height:1.4;letter-spacing:0}
-.kc .kc-toc ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 10px;margin:32px 0 0!important}
-.kc .kc-toc li{display:grid;justify-items:center;align-content:start;gap:14px;padding:0;color:#111;font-size:17px;font-weight:600;line-height:1.4;letter-spacing:-.04em;text-wrap:balance}
-.kc-toc li::before{content:none}
-.kc .kc-toc img{width:auto;max-width:96px;height:76px;object-fit:contain}
-.kc .kc-part>img{height:100px;max-width:120px;margin:24px auto 0}
+.kc .kc-toc ul{display:grid;gap:14px;width:fit-content;margin:26px auto 0!important}
+.kc .kc-toc li{padding:0 0 0 36px;color:#111;font-size:17px;font-weight:600;line-height:1.5;letter-spacing:-.04em;text-align:left}
+.kc-toc li::before{content:"";top:.05em;width:24px;height:24px;background:url(../img/coaching/check.svg) center/contain no-repeat}
 .kc .kc-repn{margin:16px var(--sp-text) 0;text-align:center}
 
 /* 묶음 제목은 모두 같은 크기로 */
@@ -373,13 +382,12 @@
 @media(min-width:760px){.kc .kc-t:not(.kc-hand),.kcm .sec-t{font-size:38px}}
 /* 코치진 소개: 얼굴 크기를 맞춘 사진 + 상세페이지의 프로필 */
 .kc .kc-me{display:block}
-.kc .kc-me>.kc-t{margin:0 0 56px;font-size:28px;font-weight:800}
+.kc .kc-me>.kc-t{margin:0 0 44px;font-size:28px;font-weight:800}
 .kc-team{display:grid;gap:72px;margin-inline:calc(var(--sp-para) - var(--pad))!important}
-.kc .kc-me .kc-co>.kc-hand{margin:0 0 28px;font-size:34px;line-height:1.42;text-align:center}
-.kc .kc-me .kc-co>.kc-hand .nb{display:inline-block}
+.kc .kc-me .kc-co>.kc-hand{margin:0 0 20px;font-size:min(25px,6.25vw);line-height:1.42;text-align:center;white-space:nowrap}
+.kc .kc-me .kc-co>.kc-hand .nb{display:inline;white-space:nowrap}
 .kc-cc{overflow:hidden;border:1.5px solid #111;border-radius:24px;background:#fff}
-.kc-ph{position:relative;display:flex;align-items:flex-end;justify-content:center;height:344px;overflow:hidden;background:#ECECF7}
-.kc-ph::before{content:"";position:absolute;left:50%;bottom:-40px;width:320px;height:320px;border-radius:50%;background:#C9CDFB;transform:translateX(-50%)}
+.kc-ph{position:relative;display:flex;align-items:flex-end;justify-content:center;height:344px;overflow:hidden;background:#F1F1F3}
 .kc .kc-ph img{position:relative;width:auto;max-width:none}
 .kc .kc-ph .kc-ph1{height:318px;transform:translateX(-22px)}
 .kc .kc-ph .kc-ph2{height:292px}
@@ -389,24 +397,30 @@
 .kc-cb li{padding:13px 0;font-size:16px;line-height:1.55;color:#111;letter-spacing:-.035em;text-wrap:pretty}
 .kc-cb li+li{border-top:1px solid #E1E1EA}
 
-/* 자세한 안내로 가는 자리: 자주 묻는 질문 바로 위 */
-.kcm .kc-det{margin-top:var(--sp-sec);max-width:calc(640px + var(--sp-side)*2);padding-inline:16px}
-.kc-det>div{display:grid;justify-items:center;padding:38px 22px 30px;border-radius:24px;background:#ECECF7;text-align:center}
-.kc-det img{width:auto;height:132px;mix-blend-mode:multiply}
-.kc-det h2{margin:20px 0 24px;color:#111;font-size:25px;font-weight:800;line-height:1.4;letter-spacing:-.045em;word-break:keep-all}
-.kcm .kc-det .kc-more{width:100%;max-width:420px;min-height:64px;margin:0;border-color:#0F0F70;border-radius:16px;background:#0F0F70;color:#fff;font-size:20px}
-.kcm .kc-det .kc-more:hover{background:#1B1B8C}
+/* 자세한 안내로 가는 자리: 화면 끝까지 남색 띠, 글은 홈 첫 문장과 같은 꼴 */
+.kcm .kc-det{margin-top:var(--sp-sec);padding:72px 24px 76px;background:#0F0F70;text-align:center;word-break:keep-all}
+.kc-det h2{margin:0 0 40px;color:#fff;font-size:min(32px,8.4vw);font-weight:800;line-height:1.46;letter-spacing:-.045em}
+.kc-det .lt{font-weight:500}
+.kc-det .mk{position:relative;font-weight:inherit;white-space:nowrap}
+.kc-det .ink{position:absolute;left:-2%;bottom:-.22em;width:104%;height:.36em;overflow:visible}
+.kc-det .ink path{fill:none;stroke:#FEE500;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.kcm .kc-det .kc-more{width:100%;max-width:340px;min-height:66px;margin:0 auto;border:0;border-radius:99px;background:#fff;color:#0F0F70;font-size:20px}
+.kcm .kc-det .kc-more:hover{background:#ECECF7}
+.kcm .kc-det .kc-more:focus-visible{outline-color:#FEE500}
+/* 프로그램마다 맨 아래 신청하기 */
+.kc .kc-apply{display:flex;align-items:center;justify-content:center;min-height:max(60px,calc(var(--u)*15.5));margin-top:calc(var(--u)*9);border-radius:calc(var(--u)*4.4);background:#111;color:#fff;font-size:max(19px,calc(var(--u)*5));font-weight:800;letter-spacing:-.03em;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:background-color .18s,transform .18s}
+.kc .kc-apply:hover{background:#2B2B33}
+.kc .kc-apply:active{transform:scale(.98)}
+.kc .kc-apply:focus-visible{outline:3px solid #0F0F70;outline-offset:3px}
 .kcm #faq{margin-bottom:var(--sp-end)}
 
 @media(max-width:374px){
-  .kc-top{padding-inline:16px;font-size:13px}
+  .kc-top a{padding-left:16px;font-size:13px}.kc-x{width:46px}
   .kc-step h3,.kc-big h3{font-size:23px;gap:12px}
-  .kc .kc-me .kc-co>.kc-hand{font-size:31px}
-  .kc .kc-toc h4{font-size:21px}.kc .kc-toc li{font-size:16px}
-  .kc-det h2{font-size:22px}
+  .kc .kc-toc h4{font-size:21px}
 }
 @media(min-width:760px){
-  .kc-top{font-size:16px}
+  .kc-top a{font-size:16px}
   .kc-hero .ld.dv{width:340px!important;margin-bottom:48px}
   .kc-two li{font-size:18px}.kc-two h3{font-size:28px}
   .kc-step h3,.kc-big h3{font-size:32px;gap:18px;margin-bottom:24px}
@@ -418,18 +432,35 @@
   .kc-big .kc-in{padding-block:44px 36px}
   .kc-key{font-size:23px}.kc-cat{height:132px!important;margin:0}
   .kc-mat{margin-top:12px!important}.kc-mat>li{padding:30px 0}.kc-mat h4{margin-bottom:10px}
-  .kc-books{max-width:none;margin-inline:0;padding:48px;grid-template-columns:repeat(3,180px);justify-content:center;gap:48px}
-  .kc-rep{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:stretch;gap:20px;margin-inline:0}
-  .kc .kc-stage img{height:380px}
-  .kc-toc{margin-top:0}.kc .kc-toc h4{font-size:26px}.kc .kc-toc li{font-size:18px}
-  .kc .kc-repn{grid-column:1/-1;margin-top:0}
+  .kc-books{max-width:620px;gap:48px}
+  .kc-rep{margin-inline:0}
+  .kc-toc{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:center;margin-top:0;padding:48px 56px 48px 40px}
+  .kc .kc-cover{height:400px;margin:0 auto}
+  .kc-part{padding:40px 0}.kc-part:first-child{padding-top:0}.kc-part:last-child{padding-bottom:0}
+  .kc .kc-toc h4{font-size:27px}.kc .kc-toc li{font-size:19px}
+  .kc .kc-repn{margin-top:20px}
   .kc .kc-me>.kc-t{font-size:38px;margin-bottom:72px}
   .kc-team{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:24px;margin-inline:0!important}
   .kc-co{display:flex;flex-direction:column}.kc-cc{flex:1}
-  .kc .kc-me .kc-co>.kc-hand{font-size:37px}
-  .kc .kc-me .kc-co>.kc-hand .nb{display:block}
+  .kc .kc-me .kc-co>.kc-hand{font-size:min(29px,3.1vw)}
   .kc-ph{height:380px}.kc .kc-ph .kc-ph1{height:350px}.kc .kc-ph .kc-ph2{height:322px}
   .kc-cb{padding:32px 28px 20px}.kc-cb li{font-size:17px}
-  .kcm .kc-det{max-width:calc(880px + var(--pad)*2);padding-inline:var(--pad)}
-  .kc-det>div{padding:48px 32px 44px}.kc-det h2{font-size:34px;margin:24px 0 28px}.kc-det img{height:160px}
+  .kcm .kc-det{padding:96px 40px 100px}.kc-det h2{font-size:44px;margin-bottom:48px}.kc-det .ink path{stroke-width:4}.kcm .kc-det .kc-more{max-width:400px;min-height:74px;font-size:23px}
 }
+
+/* 홈 첫 문장과 같은 글자: 앞은 얇게, 뒤는 굵게, 「학습코칭」은 남색에 손으로 그은 밑줄 */
+.kc .kc-hero .kc-on{margin-top:72px;font-size:min(30px,7.9vw);font-weight:800;line-height:1.5;letter-spacing:-.045em}
+.kc-on .lt{font-weight:500}
+.kc .kc-on .mk{position:relative;color:#0F0F70;font-weight:inherit;white-space:nowrap}
+.kc-on .ink{position:absolute;left:-2%;bottom:-.25em;width:104%;height:.36em;overflow:visible}
+.kc-on .ink path{fill:none;stroke:#0F0F70;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+/* 밑줄은 이 문장이 보일 때 홈과 똑같이 그려진다 */
+.kc-on.wait .ink{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+  .kc-on.go .ink{animation:h3ink1 .52s .25s cubic-bezier(.45,0,.6,1) both}
+  .kc-on.go .ink+.ink{animation:h3ink2 .38s .77s cubic-bezier(.35,.2,.2,1) both}
+}
+@media(min-width:760px){.kc .kc-hero .kc-on{margin-top:96px;font-size:40px}.kc-on .ink path{stroke-width:4}}
+/* 과외 · 학습코칭 그림 */
+.kc-two h3 .kc-ic{width:84px;height:84px;object-position:50% 50%}
+@media(min-width:760px){.kc-two h3 .kc-ic{width:96px;height:96px}}

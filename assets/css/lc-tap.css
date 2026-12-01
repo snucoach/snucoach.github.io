@@ -28,9 +28,9 @@ main form>a:not([class]),.auth-links a,.auth-alt a,.auth-foot a{display:inline-f
 details>summary{min-height:44px;display:flex;align-items:center}
 @media (prefers-reduced-motion:reduce){.go,.row,.h3-mi,.h3-rv,.bl,.btn{transition:none}.row:active .go,.h3-map:active .go,.bl:active,.btn:active,.chip:active,.h3-map:active .h3-mi,.h3-rv:active,.rv-card .nb-img:active{transform:none}}
 
-/* 바로가기 버튼: 3.6초마다 한 번 살짝 흔들린다(2026-12-01). 손이나 마우스를 올리거나 키보드로 고르면 멈춘다. 학습코칭 쪽은 따로 정한 뒤에 켠다 */
+/* 바로가기 버튼: 3.6초마다 한 번 살짝 흔들린다(2026-12-01). 손이나 마우스를 올리거나 키보드로 고르면 멈춘다. */
 @media (prefers-reduced-motion:no-preference){
-  body:not(.p-coaching2) :is(.bl,.bk){animation:tapWiggle 3.6s 1.2s ease-in-out infinite}
-  body:not(.p-coaching2) :is(.bl,.bk):is(:hover,:focus-visible,:active){animation:none}
+  :is(.bl,.bk,.kc-apply){animation:tapWiggle 3.6s 1.2s ease-in-out infinite}
+  :is(.bl,.bk,.kc-apply):is(:hover,:focus-visible,:active){animation:none}
 }
 @keyframes tapWiggle{0%,20%,100%{translate:0;rotate:0deg}3%{translate:-4px;rotate:-.7deg}7%{translate:4px;rotate:.7deg}11%{translate:-3px;rotate:-.5deg}15%{translate:2px;rotate:.35deg}}
