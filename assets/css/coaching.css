@@ -464,3 +464,16 @@ html.nav-peek .kc-top,.kc-top:focus-within{top:var(--nav-h)}
 /* 과외 · 학습코칭 그림 */
 .kc-two h3 .kc-ic{width:84px;height:84px;object-position:50% 50%}
 @media(min-width:760px){.kc-two h3 .kc-ic{width:96px;height:96px}}
+
+/* 첫 화면 글자 균형(12/1 정원님: 필기체는 작게, 그 아래는 전체적으로 크게) */
+.kc .kc-hero>.kc-hand{font-size:min(29px,7.4vw);line-height:1.4}
+.kc-hero .kc-say{margin-top:40px;font-size:20px;line-height:1.5;color:#222}
+.kc-hero .kc-say b{gap:0 10px;margin:16px 0;font-size:min(27px,6.95vw);line-height:1.5}
+.kc-hero .kc-say .kc-ui em{margin-left:4px;font-size:20px;color:#222}
+@media(max-width:374px){.kc-hero .kc-say b{gap:0 7px}.kc-hero .kc-say,.kc-hero .kc-say .kc-ui em{font-size:18px}}
+@media(min-width:760px){
+  .kc .kc-hero>.kc-hand{font-size:42px}
+  .kc-hero .kc-say{margin-top:48px;font-size:25px}
+  .kc-hero .kc-say b{gap:0 14px;margin:20px 0;font-size:40px}
+  .kc-hero .kc-say .kc-ui em{font-size:25px}
+}
