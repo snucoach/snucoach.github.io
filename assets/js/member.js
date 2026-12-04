@@ -13,7 +13,7 @@
   const PROGRAM = { no0: "시그니처 NO.0", no1: "시그니처 NO.1", no2: "시그니처 NO.2", no4: "시그니처 NO.4" };
   const GROUPS = { class: ["video", "class"], report: ["report"], form: ["form"] };      // 화면의 묶음과 그 안의 종류(순서대로)
   const SERIES = ["입시정보", "생기부 전략", "수험생 커뮤니티"];
-  const SHOWN = 3;      // 분석서는 종류마다 최신 호 세 개만 먼저 보인다
+  const SHOWN = 6;      // 분석서는 종류마다 최신 호 여섯 개만 먼저 보인다(폰 두 줄 · 노트북 한 줄)
   const HOSTS = ["youtu.be", "drive.google.com", "docs.google.com"];
   const TITLE = "코칭 멤버 — 스누코치";
   const HALF_DAY = 12 * 60 * 60 * 1000;
@@ -131,7 +131,7 @@
       render(r);
     }
   }
-  // 분석서: 종류마다 최신 호가 위. 세 개만 보이고 나머지는 펼친다. 특별판은 이름을 그대로 맨 아래에 둔다
+  // 분석서: 종류마다 최신 호가 위. 여섯 개만 보이고 나머지는 펼친다. 특별판은 이름을 그대로 맨 아래에 둔다
   function reportParts(list) {
     const parts = [];
     for (const series of SERIES) {
@@ -165,16 +165,24 @@
     }
     return parts;
   }
-  // 「코칭 시작 전 꼭 해 주세요」: 받은 목록에서 사전 질문지와 VOD(영상 · 강의 자료)를 골라 위에 따로 보인다. 아래 목록에서는 뺀다
+  // 「코칭 시작 전 꼭 해 주세요」: 받은 목록에서 사전 질문지 · VOD(영상 · 강의 자료) · 미리 읽을 학습코칭 자료를 골라 위에 따로 보인다. 아래 목록에서는 뺀다
   const ASK_FORM = /^사전 질문지\s*\((.+?)\)\s*(PDF|Word)$/;
   const isAsk = (i) => i.kind === "form" && i.title.startsWith("사전 질문지");
   const isVod = (i) => i.kind === "video" || (i.kind === "class" && i.title === "VOD 강의 자료");
-  function step(no, title, parts) {
+  // 미리 읽기(선택): 노션 안내 3번의 자료를 노션 순서대로. 서버에 그 이름의 자료 줄이 있을 때만 보인다(이모지 · 띄어쓰기 · 기호 · 「.pdf」는 보지 않고 맞춘다)
+  const READ = [["공부의 본질 공부에서 가장 중요한 것"], ["내신 암기과목 공부법 총론 (내신 1.04의 비결)"], ["영어 공부법 총론① 30 ver"],
+    ["수능 국어 공부의 거의 모든 것"], ["수학 머리가 평범한 사람들은 이렇게 공부해야한다"], ["모의고사_피드백_방법_총정리"], ["모의고사 FEEDBACK (ver 2024)"],
+    ["시간관리법 자료(내신대비, 현역 정시 대비 전용)"], ["플래너 서식"], ["플래너 작성법 요약ver", "플래너 작성법"], ["[수학] 시험 당일 최종 복습 양식"]];
+  const key = (t) => t.normalize("NFC").replace(/\.pdf$/i, "").replace(/[^0-9A-Za-z가-힣①]/g, "").toLowerCase();
+  const readAt = (i) => ((i.kind === "form" || i.kind === "class") ? READ.findIndex((names) => names.some((n) => key(n) === key(i.title))) : -1);
+  const isRead = (i) => readAt(i) >= 0;
+  const clean = (t) => t.replace(/^[^0-9A-Za-z가-힣[(]+/u, "").replace(/\.pdf$/i, "").trim();      // 화면에서는 앞의 이모지와 「.pdf」를 뺀다
+  function step(no, title, parts, tag = "필수") {
     const li = make("li", "cm-step");
     const head = make("div", "cm-sh");
     const num = make("span", "cm-no", String(no));
     num.setAttribute("aria-hidden", "true");
-    head.append(num, make("h3", "", title), make("span", "cm-tag", "필수"));
+    head.append(num, make("h3", "", title), make("span", tag === "필수" ? "cm-tag" : "cm-tag cm-opt", tag));
     li.append(head, ...parts);
     return li;
   }
@@ -182,7 +190,7 @@
     const due = make("dl", "cm-due");
     const when = document.createElement("dd");
     when.append(make("mark", "", "컨설팅 하루 전까지"));
-    due.append(make("dt", "", "언제까지"), when, make("dt", "", "보낼 곳"), make("dd", "", "학습코칭 3인 톡방"));
+    due.append(make("dt", "", "언제까지"), when, make("dt", "", "보낼 곳"), make("dd", "", "학습코칭 톡방"));
     const parts = [due];
     const levels = [];                    // 「(고등 · N수) PDF」처럼 쓰인 것은 학년마다 PDF · Word 단추로 모은다
     const odd = [];
@@ -214,21 +222,33 @@
     box.append(...list.map((i) => (i.kind === "video" ? videoCard(i) : itemButton(i))));
     return [box];
   }
+  function readStep(list) {
+    const box = make("div", "cm-sbox");
+    box.append(...list.map((i) => itemButton(i, clean(i.title), "", false)));
+    return [box];
+  }
   function drawMust(items) {
     const asks = items.filter(isAsk);
     const vods = ["video", "class"].flatMap((kind) => items.filter((i) => i.kind === kind && isVod(i)));
-    const now = JSON.stringify([asks, vods]);
-    if (now === drawn.must) return;
-    drawn.must = now;
-    const steps = [];
-    if (asks.length) steps.push(["사전 질문지 쓰기", askStep(asks)]);
-    if (vods.length) steps.push(["VOD 강의 보기", vodStep(vods)]);
+    const reads = items.filter(isRead).map((i, n) => [readAt(i), n, i]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map((x) => x[2]);
+    // 단계마다 따로 그린다. 바뀐 단계만 바꿔 끼워, 질문지 · 읽을 자료가 바뀌어도 VOD 영상이 끊기지 않는다
+    const steps = [["ask", asks, "사전 질문지 쓰기", askStep], ["vod", vods, "VOD 강의 보기", vodStep], ["read", reads, "학습코칭 자료 미리 읽기", readStep, "선택"]]
+      .filter(([, list]) => list.length).map(([key, list, ...rest]) => [key, JSON.stringify(list), list, ...rest]);
+    const old = drawn.must || { keys: "", rows: {} };
+    const keys = steps.map(([key]) => key).join();
+    const rows = {};
+    for (const [key, now, list, title, parts, tag] of steps) {
+      const was = keys === old.keys ? old.rows[key] : null;    // 단계가 늘거나 줄면 번호가 바뀌므로 모두 새로 그린다
+      rows[key] = was && was.now === now ? was : { now, li: step(steps.findIndex(([k]) => k === key) + 1, title, parts(list), tag) };
+    }
+    drawn.must = { keys, rows };
     $("#cmMust").hidden = !steps.length;
-    $(".cm-steps").replaceChildren(...steps.map(([title, parts], n) => step(n + 1, title, parts)));
+    if (keys !== old.keys) $(".cm-steps").replaceChildren(...steps.map(([key]) => rows[key].li));
+    else for (const [key] of steps) if (rows[key] !== old.rows[key]) old.rows[key].li.replaceWith(rows[key].li);
   }
   function drawItems(items) {
     drawMust(items);
-    const rest = items.filter((i) => !isAsk(i) && !isVod(i));
+    const rest = items.filter((i) => !isAsk(i) && !isVod(i) && !isRead(i));
     for (const [name, kinds] of Object.entries(GROUPS)) {
       const list = kinds.flatMap((kind) => rest.filter((i) => i.kind === kind));
       const now = JSON.stringify(list);

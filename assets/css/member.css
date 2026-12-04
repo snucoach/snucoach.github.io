@@ -104,6 +104,7 @@
 .cm-no{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#0F0F70;color:#fff;font-size:18px;font-weight:800;line-height:1}
 .cm .cm-sh h3{flex:1;min-width:0;font-size:19px;font-weight:800;line-height:1.35}
 .cm-tag{flex:none;padding:3px 10px;border:1.5px solid #0F0F70;border-radius:999px;color:#0F0F70;font-size:13px;font-weight:700;line-height:1.4}
+.cm-tag.cm-opt{border-color:#C9C9D2;color:#5B5B6B}
 .cm-due{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin-top:var(--sp-item);padding:14px 16px;border:1px solid var(--line);border-radius:14px;font-size:16px;line-height:1.5;letter-spacing:-.025em}
 .cm-due dt{font-weight:600;color:var(--sub)}
 .cm .cm-due dd{font-weight:700;color:#111}
@@ -119,4 +120,50 @@
 @media(min-width:960px){
   .cm .cm-must h2{font-size:28px}.cm-step{border-radius:24px}.cm-no{width:40px;height:40px;font-size:19px}
   .cm .cm-sh h3{font-size:22px}.cm-due{font-size:17px}.cm .cm-file{min-height:60px}.cm .cm-file b{font-size:18px}
+}
+
+/* 12/4 정원님 「자료들 빼곡하게」: 글자 크기는 그대로 두고 상자 · 줄 높이 · 위아래 여백을 줄인다. 누르는 곳은 44px 이상 */
+.cm{--sp-card-x:16px}
+.cm-must{margin-top:32px}
+.cm .cm-must h2{margin-bottom:12px}
+.cm-steps{gap:12px}
+.cm-step{padding:16px}
+.cm-sh{gap:10px}
+.cm-due{gap:4px 14px;margin-top:12px;padding:10px 14px}
+.cm .cm-hint{margin-top:12px}
+.cm-lv{margin-top:10px}
+.cm .cm-file{min-height:48px}
+.cm-sbox{margin-top:12px;border-radius:14px}
+.cm-vt{padding:12px var(--sp-card-x) 10px}
+.cm-group,.cm-group:not([hidden])~.cm-group{margin-top:32px}
+.cm .cm-group h2{gap:8px;margin-bottom:12px}
+.cm-group h2 img{width:30px;height:30px}
+.cm-box{border-radius:16px}
+.cm-box h3{padding:14px var(--sp-card-x) 6px}
+.cm-item{gap:12px;min-height:52px;padding:10px var(--sp-card-x)}
+.cm-more{min-height:48px;padding:8px var(--sp-card-x)}
+.cm .cm-out{margin-top:40px}
+/* 분석서: 호는 한 줄에 셋(노트북은 여섯) */
+.cm-group[data-kind=report] .cm-box{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 var(--sp-card-x) 8px}
+.cm-group[data-kind=report] .cm-box>:is(h3,.cm-more){grid-column:1/-1}
+.cm-group[data-kind=report] .cm-box h3{padding:14px 0 0}
+.cm-group[data-kind=report] .cm-box button+h3{margin-top:6px;border-top:1px solid var(--line)}
+.cm-group[data-kind=report] .cm-item,.cm-group[data-kind=report] .cm-item+.cm-item{min-height:48px;gap:4px;padding:0 6px 0 14px;border:1.5px solid #111;border-radius:12px}
+.cm-group[data-kind=report] .cm-more{min-height:44px;padding:0;border-top:0}
+.cm-group[data-kind=report] .cm-more:focus-visible,.cm-group[data-kind=report] .cm-item:focus-visible{outline-offset:2px;border-radius:12px}
+/* 질문지: 폭이 되면 학년 이름을 PDF · Word 단추 왼쪽에 */
+@media(min-width:380px){
+  .cm-lv{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}
+  .cm .cm-lv>p{min-width:4.6em;margin:0}
+}
+@media(min-width:960px){
+  .cm{max-width:1040px;--sp-card-x:24px}
+  .cm-step{padding:20px 24px}
+  .cm-steps{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:16px}
+  .cm-step:last-child:nth-child(odd){grid-column:1/-1}
+  .cm-group h2 img{width:36px;height:36px}
+  .cm-item{min-height:56px}
+  .cm .cm-file{min-height:52px}
+  .cm-group[data-kind=report] .cm-box{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .cm-group[data-kind=report] .cm-item,.cm-group[data-kind=report] .cm-item+.cm-item{min-height:52px}
 }
