@@ -26,6 +26,10 @@
   let endAt = 0;        // 지금 자료를 볼 수 있는 끝 시각(이 기기의 시계)
   let sayTimer = 0;
   let leaving = false;  // 로그아웃하고 옮겨 가는 중
+  // 관리자 미리 보기: 승인된 멤버가 아닌 회원이면 서버에 관리자인지 한 번 더 묻는다(관리자인지는 서버만 정한다)
+  const ADMIN_ASK = ["closed", "onboarding", "phone", "ask", "wait", "ended"];
+  let pick = "no1";     // 관리자가 고른 프로그램
+  let shown = "";       // 지금 화면이 관리자 미리 보기라면 그 프로그램(아니면 빈 값)
 
   const day = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ""); return m ? `${Number(m[1])}년 ${Number(m[2])}월 ${Number(m[3])}일` : ""; };
   // 안내는 화면 아래에 띄운다(아래쪽 자료를 눌러도 보이게). 8초 뒤 저절로 사라진다
@@ -41,6 +45,7 @@
     view = next;
     $$("[data-view]").forEach((s) => { s.hidden = s.dataset.view !== next; });
     if (next !== "ok") {            // 다른 화면에서는 받은 자료 이름도 남기지 않는다
+      shown = "";
       drawn = {};
       opening = null;
       clearTimeout(timer);
@@ -100,9 +105,10 @@
     }
     state.textContent = "영상을 불러오고 있어요.";
     const me = who;
-    const r = await A.open(item.id);
+    const r = await ask(item.id);
     if (!frame.isConnected) return;       // 기다리는 동안 화면이 닫혔거나 목록이 바뀌었다
     if (A.member() !== me && !r.expired) { check(); return; }
+    if (r.state === "not-admin") { check(); return; }   // 관리자가 아니게 됨
     const id = r.state === "ok" ? /^https:\/\/youtu\.be\/([A-Za-z0-9_-]{11})$/.exec(r.url) : null;
     if (id) {
       const player = Object.assign(document.createElement("iframe"), {
@@ -214,15 +220,36 @@
     else location.assign(page + "?next=member.html");
   }
 
+  const itemsOk = (items) => Array.isArray(items) && items.every((i) => i
+    && typeof i.id === "string" && typeof i.title === "string" && Object.values(GROUPS).flat().includes(i.kind)
+    && (i.kind !== "report" || (SERIES.includes(i.series) && (i.issue === undefined || Number.isInteger(i.issue)))));
+  // 관리자 미리 보기에서는 고른 프로그램의 자료를, 아니면 이 회원의 자료를 연다
+  const ask = (id) => (shown ? A.adminOpen(shown, id) : A.open(id));
+
   function render(r) {
     clearTimeout(timer);
     $("#cmLeave").textContent = "";
     fill("account", who && A ? A.account() : "");
+    if (r.state === "ok" && r.admin === true) {
+      if (!PROGRAM[r.program] || !itemsOk(r.items)) { show("error"); return; }
+      shown = r.program;
+      fill("program", PROGRAM[r.program]);
+      $("#cmAdmin").hidden = false;
+      $("#cmShut").hidden = r.open !== false;
+      $(".cm-till").hidden = true;
+      $$("[data-prog]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.prog === r.program)));
+      drawItems(r.items);
+      show("ok");
+      endAt = Date.now() + HALF_DAY;      // 기간이 없다. 12시간마다 다시 확인한다
+      arm();
+      return;
+    }
     if (r.state === "ok") {
-      const good = PROGRAM[r.program] && day(r.until) && r.left > 0 && Array.isArray(r.items) && r.items.every((i) => i
-        && typeof i.id === "string" && typeof i.title === "string" && Object.values(GROUPS).flat().includes(i.kind)
-        && (i.kind !== "report" || (SERIES.includes(i.series) && (i.issue === undefined || Number.isInteger(i.issue)))));
+      const good = PROGRAM[r.program] && day(r.until) && r.left > 0 && itemsOk(r.items);
       if (!good) { show("error"); return; }
+      shown = "";
+      $("#cmAdmin").hidden = true;
+      $(".cm-till").hidden = false;
       fill("program", PROGRAM[r.program]);
       fill("until", day(r.until));
       drawItems(r.items);
@@ -250,9 +277,15 @@
       who = A.member();
       show("load");
     }
-    const r = await A.read();
+    let r = await A.read();
     if (mine !== turn) return;
     if (A.member() !== who && !r.expired) { check(); return; }   // 묻는 동안 회원이 바뀌었다
+    if (ADMIN_ASK.includes(r.state) && A.admin) {                 // 승인된 멤버가 아니면 관리자인지 묻는다
+      const a = await A.admin(pick);
+      if (mine !== turn) return;
+      if (A.member() !== who && !a.expired) { check(); return; }
+      if ((a.state === "ok" && a.admin === true) || a.state === "signed-out") r = a;
+    }
     if (keep && r.state === "error" && !(view === "ok" && Date.now() >= endAt)) {
       if (view === "ok") arm();      // 연결만 실패했다. 화면은 두고 다음 확인을 다시 건다. 열 때는 서버가 다시 확인한다
       return;
@@ -272,11 +305,12 @@
     opening = b;
     b.setAttribute("aria-busy", "true");
     say("");
-    const r = await A.open(b.dataset.id);
+    const r = await ask(b.dataset.id);
     if (opening !== b) return;      // 기다리는 동안 화면이 닫혔거나 바뀌었다
     opening = null;
     b.removeAttribute("aria-busy");
     if (A.member() !== me && !r.expired) { check(); return; }
+    if (r.state === "not-admin") { check(); return; }   // 관리자가 아니게 됨
     if (r.state === "ok" && safe(r.url)) { location.assign(r.url); return; }
     if (r.state === "ok" || r.state === "error") {
       say("지금은 열 수 없어요. 잠시 뒤 다시 눌러 주세요.");
@@ -301,7 +335,11 @@
     const b = e.target.closest("button");
     if (!b) return;
     if (b.matches(".cm-item, .cm-watch")) open(b);
-    else if ("again" in b.dataset) check();
+    else if (b.dataset.prog) {      // 관리자 미리 보기의 프로그램 고르기. 화면은 두고 서버에 다시 묻는다
+      if (b.dataset.prog === shown || !PROGRAM[b.dataset.prog]) return;
+      pick = b.dataset.prog;
+      check(true);
+    } else if ("again" in b.dataset) check();
     else if ("leave" in b.dataset && A) leave("login.html", b);
   });
   // 다른 탭에서 로그인하거나 로그아웃한 경우, 뒤로 돌아온 경우, 다시 이 탭을 보는 경우

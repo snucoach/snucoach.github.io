@@ -410,3 +410,5 @@ details.acct-item[open] > summary { margin-bottom: 16px; }
 .adm-dlg .adm-dlg-body { max-height: 160px; overflow: auto; margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; background: var(--sec-bg);
   font-size: 14px; line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; }
 .adm-dlg .field textarea { min-height: 96px; }
+/* 마이페이지 「회원 관리」 링크: .btn 의 display 가 [hidden] 을 덮지 않게 한다(관리자에게만 보임) */
+.acct-admin[hidden] { display: none; }

@@ -84,3 +84,13 @@
   .cm .cm-group h2{font-size:26px}.cm-group h2 img{width:52px;height:52px}
   .cm-box{border-radius:24px}.cm-item{min-height:88px}:is(.cm-item,.cm-vt) b{font-size:18px}:is(.cm-item,.cm-vt) small{font-size:15px}.cm-more{font-size:16px}.cm-box h3{font-size:16px}
 }
+
+/* 관리자 미리 보기(관리자에게만 보임). 얇은 검은 선과 흰 바탕, 고른 단추만 검게 칠한다 */
+.cm-admin{margin-bottom:var(--sp-group);padding:var(--sp-row) var(--sp-card-x);border:1.5px solid #111;border-radius:20px;background:#fff}
+.cm .cm-admin>p{font-size:15px;line-height:1.6;letter-spacing:-.025em;color:var(--sub)}
+.cm-admin>p b{display:block;font-size:17px;font-weight:700;color:#111}
+.cm-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:var(--sp-item)}
+.cm-tabs button{min-height:48px;padding:0 4px;border:1.5px solid #111;border-radius:12px;background:#fff;color:#111;font:inherit;font-size:15px;font-weight:700;letter-spacing:-.02em;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cm-tabs button[aria-pressed=true]{background:#111;color:#fff;cursor:default}
+.cm .cm-admin .cm-shut{margin-top:var(--sp-text);font-weight:600;color:#0F0F70}
+@media(min-width:960px){.cm-admin{border-radius:24px}.cm-tabs button{min-height:52px;font-size:16px}}

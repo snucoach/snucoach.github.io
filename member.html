@@ -15,7 +15,7 @@
 
 <link rel="stylesheet" href="assets/fonts/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="assets/css/style.css?v=v3g"><link rel="icon" href="assets/brand/lc_icon.svg"><link rel="stylesheet" href="assets/css/lc.css?v=1">
-<link rel="stylesheet" href="assets/css/lc-v2.css"><link rel="stylesheet" href="assets/css/lc-v3.css"><link rel="stylesheet" href="assets/css/lc-tap.css"><link rel="stylesheet" href="assets/css/lc-space.css"><link rel="stylesheet" href="assets/css/member.css?v=1"><script src="assets/js/lc-tap.js" defer></script></head>
+<link rel="stylesheet" href="assets/css/lc-v2.css"><link rel="stylesheet" href="assets/css/lc-v3.css"><link rel="stylesheet" href="assets/css/lc-tap.css"><link rel="stylesheet" href="assets/css/lc-space.css"><link rel="stylesheet" href="assets/css/member.css?v=2"><script src="assets/js/lc-tap.js" defer></script></head>
 <body class="p-member">
 <header class="topnav" id="topnav">
   <div class="topnav-inner">
@@ -81,10 +81,10 @@
 
   <section class="cm-one" data-view="wait" hidden>
     <img src="assets/brand/v2/talk.webp" width="200" height="200" alt="">
-    <h1 tabindex="-1">아직 승인되지 않았어요</h1>
-    <p class="cm-s"><span>코칭을 받는 학생인지 확인한 뒤 볼 수 있어요.</span> <span>코칭을 받고 있다면 카톡으로 알려 주세요.</span></p>
-    <a class="bl" href="https://pf.kakao.com/_wiwxmG/chat" target="_blank" rel="noopener">카톡으로 문의하기</a>
-    <div class="cm-links"><a class="cm-lk" href="coaching.html">학습코칭 안내 보기</a></div>
+    <h1 tabindex="-1">코칭 멤버만 볼 수 있어요</h1>
+    <p class="cm-s"><span>학습코칭이 궁금하다면</span> <span>먼저 상담을 신청해 주세요.</span></p>
+    <a class="bl" href="coaching.html">상담 신청하러 가기</a>
+    <div class="cm-links"><a class="cm-lk" href="https://pf.kakao.com/_wiwxmG/chat" target="_blank" rel="noopener">이미 코칭을 받고 있다면 카톡으로 알려 주세요</a></div>
     <div class="cm-me"><dl><dt>지금 로그인한 계정</dt><dd data-account></dd></dl><button class="cm-lk" type="button" data-leave>다른 계정으로 로그인</button></div>
   </section>
 
@@ -113,10 +113,15 @@
   </section>
 
   <section data-view="ok" hidden>
+    <div class="cm-admin" id="cmAdmin" hidden>
+      <p><b>관리자 미리 보기</b> <span>고른 프로그램의 학생이 보는 화면이에요.</span></p>
+      <div class="cm-tabs" role="group" aria-label="미리 볼 프로그램"><button type="button" data-prog="no0" aria-pressed="false">NO.0</button><button type="button" data-prog="no1" aria-pressed="false">NO.1</button><button type="button" data-prog="no2" aria-pressed="false">NO.2</button><button type="button" data-prog="no4" aria-pressed="false">NO.4</button></div>
+      <p class="cm-shut" id="cmShut" hidden>지금은 멤버 페이지가 닫혀 있어 학생은 볼 수 없어요.</p>
+    </div>
     <div class="cm-top">
       <div>
         <h1 tabindex="-1">코칭 멤버</h1>
-        <p class="cm-when"><b data-program></b> <span><span data-until></span>까지</span></p>
+        <p class="cm-when"><b data-program></b> <span class="cm-till"><span data-until></span>까지</span></p>
       </div>
       <picture><source srcset="assets/brand/v3/read_white_still.webp" media="(prefers-reduced-motion: reduce)"><img src="assets/brand/v3/read_white_move.webp" width="374" height="400" alt=""></picture>
     </div>
@@ -174,7 +179,7 @@
 <script src="assets/js/auth-config.js?v=a8" defer></script>
 <script src="assets/js/site.js?v=v3g" defer></script>
 <script src="assets/vendor/supabase-js-2.117.2.js" defer></script>
-<script src="assets/js/auth.js?v=a11" defer></script>
-<script src="assets/js/member.js?v=1" defer></script>
+<script src="assets/js/auth.js?v=a13" defer></script>
+<script src="assets/js/member.js?v=2" defer></script>
 <script src="assets/js/lc-v2.js" defer></script></body>
 </html>

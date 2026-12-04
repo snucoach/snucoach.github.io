@@ -535,6 +535,13 @@
     };
   }
 
+  // 카카오싱크: 카카오 동의 화면에서 이름 · 카카오계정 전화번호와 서비스 약관(필수 셋 + 마케팅 선택)을 함께 받는다.
+  // auth-config.js 의 kakaoSync 가 true 일 때만 쓴다. 없으면 카카오 로그인은 지금과 같고, 카카오 회원도 문자로 확인한다.
+  // 태그는 카카오 콘솔의 약관 태그, 14번 SQL, 작업 프로그램(kakao_worker.py)과 같아야 한다.
+  const KAKAO_SYNC = CFG.kakaoSync === true;
+  const KAKAO_SCOPES = "name,phone_number";
+  const KAKAO_TERMS = "terms,privacy,age14,marketing";
+  const isKakao = (user) => !!(user && user.app_metadata && user.app_metadata.provider === "kakao");
   // 구글·카카오 로그인 버튼 (auth-config.js 에서 켠 것만 보인다)
   const PROVIDER_NAMES = { email: "이메일", google: "구글", kakao: "카카오" };
   const oauthEnabled = () => ["google", "kakao"].filter((p) => CFG[p]);
@@ -549,7 +556,8 @@
       btn.addEventListener("click", async () => {
         if (beforeRedirect) beforeRedirect();
         await busy(btn, `${PROVIDER_NAMES[provider]}로 이동 중…`, async () => {
-          const { error } = await sb().auth.signInWithOAuth({ provider, options: { redirectTo: site("account.html") } });
+          const sync = provider === "kakao" && KAKAO_SYNC ? { scopes: KAKAO_SCOPES, queryParams: { service_terms: KAKAO_TERMS } } : {};
+          const { error } = await sb().auth.signInWithOAuth({ provider, options: { redirectTo: site("account.html"), ...sync } });
           if (error) msg($("#authMsg"), errText(error));
         });
       });
@@ -920,7 +928,7 @@
       return;
     }
     const user = userData.user;
-    const { data: profile, error: pErr } = await sb().from("profiles").select("*").eq("id", user.id).maybeSingle();
+    let { data: profile, error: pErr } = await sb().from("profiles").select("*").eq("id", user.id).maybeSingle();
     // 서버의 답을 받을 때까지 「불러오는 중」을 남겨 빈 화면이 되지 않게 한다. 꺼져 있어도 마케팅 정보 수신의 상태는 먼저 읽는다.
     const pvAsk = PV_MODE === "on" || (PV_MODE === "pilot" && q.get("phone-check") === "1");
     if (pErr) { show(loading, false); msg(out, errText(pErr)); return; }
@@ -945,6 +953,20 @@
       if (pvActive) pvWithdrawText();
       if (pvActive && pv.clear_meta === true) clearOldPhoneMeta(user);
     }
+    // 카카오로 가입한 새 회원: 문자 대신, 카카오가 확인한 이름 · 번호 · 약관을 서버가 카카오에 물어 받아 온다.
+    // 설치 전이거나 꺼져 있거나(off), 카카오계정에 번호가 없으면(no_phone) 지금처럼 문자로 확인한다.
+    let kakaoDone = false;
+    if (pvActive && KAKAO_SYNC && isKakao(user) && (pv.state === "needed" || !isComplete(profile))) {
+      const k = await kakaoCheck(user);
+      if (k === "done") {
+        const [again, fresh] = await Promise.all([pvStatus(), sb().from("profiles").select("*").eq("id", user.id).maybeSingle()]);
+        if (!again || !fresh.data) { pvStop("회원 상태를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.", user, profile); return; }
+        [pv, profile, adNow, kakaoDone] = [again, fresh.data, await adStatus(user), true];
+      } else if (k !== "off" && k !== "no_phone") {
+        pvStop(KAKAO_STOP[k] || KAKAO_STOP.failed, user, profile);
+        return;
+      }
+    }
     const goReviews = isComplete(profile) && !notice && fromReviews;
     if (goReviews && pv.state !== "needed") {
       location.replace("reviews.html#member-reviews");
@@ -958,7 +980,7 @@
         pvStop("새 화면을 불러오지 못했습니다. 다시 시도해도 같으면 브라우저를 닫았다가 열어 주세요.", user, profile);
         return;
       }
-      renderOnboarding(user, profile || {}, fromReviews, pv);
+      renderOnboarding(user, profile || {}, fromReviews, pv, kakaoDone);
     } else {
       const intro = !notice ? "" : (/이메일 인증/.test(notice[0]) ? "이메일 인증이 완료되었습니다." : "");
       // 지도에서 왔거나 로그인 · 인증을 막 마쳤을 때만 보던 지도로 돌아간다. 평소에 연 마이페이지는 그대로 둔다.
@@ -970,6 +992,37 @@
       if (pv.state !== "needed") next(mapNext || hadCode || !!tokenHash);
       else await afterPhone(user, profile, pv, intro, () => next(true));
     }
+  }
+
+  // 카카오싱크 확인. 서버의 상태를 보고, 로그인 직후의 카카오 토큰이 있으면 맡긴 뒤 결과를 기다린다(최대 20초).
+  // 돌려주는 값: done · off · no_phone · duplicate · mismatch · terms · failed · expired · too_many · relogin · waiting(오래 걸림)
+  const KAKAO_STOP = {
+    duplicate: "이 휴대전화 번호로 가입한 계정이 이미 있어요. 처음 가입한 방법으로 로그인해 주세요.",
+    terms: "카카오에서 필수 약관에 동의해야 가입할 수 있어요. 로그아웃한 뒤 카카오로 다시 로그인해 주세요.",
+    relogin: "카카오에서 가입 정보를 받아 오려면 다시 로그인해야 해요. 로그아웃한 뒤 카카오로 다시 로그인해 주세요.",
+    too_many: "확인을 여러 번 시도했어요. 한 시간쯤 뒤 다시 시도해 주세요.",
+    failed: "카카오에서 가입 정보를 받아 오지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+  };
+  async function kakaoCheck(user) {
+    const call = await memberCall(user);
+    if (!call) return "failed";
+    const status = () => call("POST", "/rest/v1/rpc/kakao_check_status", {}, undefined, { state: "off" });
+    let s = await status();
+    if (!s) return "failed";
+    if (["off", "done"].includes(s.state)) return s.state;
+    const { data } = await sb().auth.getSession();
+    const token = data.session && data.session.user.id === user.id ? data.session.provider_token : null;
+    if (token) {
+      const r = await call("POST", "/rest/v1/rpc/kakao_check_start", { p_token: token });
+      if (!r) return "failed";
+      if (r.ok !== true) return r.error === "too_many" ? "too_many" : r.error === "not_available" ? (await status() || { state: "failed" }).state : "failed";
+      s = { state: "waiting" };
+    } else if (["none", "failed", "expired"].includes(s.state)) return "relogin";
+    for (let i = 0; i < 20 && s && s.state === "waiting"; i++) {
+      await new Promise((ok) => setTimeout(ok, 1000));
+      s = await status();
+    }
+    return s ? s.state : "failed";
   }
 
   // 번호 확인이 필요하면 확인 화면을 먼저 보여 주고, 서버가 확인한 뒤에만 다음으로 넘어간다.
@@ -1252,7 +1305,7 @@
     location.replace("index.html");
   }
 
-  function renderOnboarding(user, profile, fromReviews, pv) {
+  function renderOnboarding(user, profile, fromReviews, pv, kakao) {
     const card = $("#onboard");
     const form = $("#onboardForm");
     const out = $("#onboardMsg");
@@ -1264,12 +1317,47 @@
     focusEl($("#onboardTitle"));
     // 새로고침한 뒤 브라우저가 되살린 체크는 이번에 고른 값이 아니다
     consent.reset();
+    // 카카오싱크로 확인한 회원: 이름 · 약관 · 마케팅은 카카오에서 받았으므로 다시 묻지 않고, 회원 구분과 학년만 받는다
+    if (kakao) {
+      [$("#obName"), $("#obConsent")].forEach((el) => show(el.closest(".field"), false));
+      const sub = $(".auth-sub", card);
+      if (sub) sub.textContent = "카카오에서 동의한 이름 · 휴대전화 번호 · 약관으로 가입해요. 회원 구분과 학년만 골라 주세요.";
+    }
     const button = $('button[type="submit"]', form);
     const label = button.textContent;
     let saving = false;
     let retry = false;
     let known = { at: adNow ? adNow.at : undefined, done: false }; // 이 화면이 마지막으로 본 서버의 값
+    const kakaoFinish = async () => {
+      msg(out, "");
+      const bad = prof.validate();
+      if (bad) { focusEl(bad); return; }
+      const p = prof.read();
+      // 카카오에서 마케팅에 동의하지 않았으면 한 번 더 묻는다(auth-config.js 의 kakaoAskAgain 이 true 일 때만)
+      const ask = CFG.kakaoAskAgain === true && !!adNow && adNow.state === "new" && !adNow.agreed && !consent.asked;
+      const answer = ask ? await offerMarketing() : "no";
+      if (ask) consent.asked = true;
+      if (answer === "") return;
+      await busy(button, "저장하는 중…", async () => {
+        const fail = (text) => { retry = true; msg(out, text || "저장하지 못했어요. 다시 시도해 주세요."); };
+        if (answer === "yes") {
+          const found = await adStatus(user);
+          const saved = found && await adConfirm(user, found, true, $('[data-agree="marketing"]', $("#obConsent")).dataset.version);
+          if (!saved) { fail(); return; }
+          adNow = saved;
+        }
+        const { data, error } = await sb().from("profiles").update({ member_type: p.member_type, grade: p.grade }).eq("id", user.id).select().maybeSingle();
+        if (error || !data) { fail(error ? errText(error) : "회원 정보를 찾지 못했습니다. 카카오톡 채널로 문의해 주세요."); return; }
+        if (!isComplete(data)) { fail(); return; }
+        show(card, false);
+        await afterPhone(user, data, pv, "", () => {
+          if (mapReturn.go()) return;
+          renderAccount(user, data, ["가입이 완료되었습니다. 스누코치 회원이 되신 걸 환영합니다!", "ok", true]);
+        });
+      });
+    };
     const finish = async () => {
+      if (kakao) return kakaoFinish();
       msg(out, "");
       const bad = [prof.validate(), consent.validate()].find(Boolean); // 오류는 모두 표시하고 첫 칸으로 이동
       if (bad) { focusEl(bad); return; }
@@ -1628,17 +1716,33 @@
       rows.push(...data);
       if (data.length < 1000) break;
     }
+    // 문자 인증으로 확인한 번호(DB: admin_member_phones.sql). 위 목록의 phone 은 예전 칸이라 새 회원은 비어 있다.
+    // 인증한 번호가 있으면 그 번호를, 없으면 예전 칸을 쓴다. 함수가 없으면(설치 전) 예전 칸만 지금처럼 보여 준다.
+    // 번호는 표 · CSV 에 글자로만 쓰고, 브라우저 저장소 · 주소 · 콘솔에 남기지 않는다.
+    const verified = new Map();
+    let phoneFrom = false; // 인증한 번호를 받았을 때만 「인증」 · 「예전 칸」을 붙인다
+    {
+      const { data, error } = await sb().rpc("admin_member_phones");
+      if (!error && Array.isArray(data)) {
+        phoneFrom = true;
+        for (const v of data) if (v && v.user_id && /^8210\d{8}$/.test(v.phone || "")) verified.set(v.user_id, "0" + v.phone.slice(2));
+      } else if (!error || error.code !== "PGRST202") msg(out, "인증한 휴대전화 번호를 불러오지 못해 예전 칸의 번호만 보여 줍니다.", "info");
+    }
+    const phoneOf = (r) => verified.get(r.id) || r.phone || "";
+    const phoneKind = (r) => (!phoneFrom ? "" : verified.has(r.id) ? "인증" : r.phone ? "예전 칸" : "");
+    const phoneCell = (r) => (phoneOf(r) ? fmtPhone(phoneOf(r)) + (phoneKind(r) ? ` (${phoneKind(r)})` : "") : "");
     show(loading, false);
     show($("#admBody"));
 
-    // 휴대전화용 DB 설정 전이면 목록에 phone 열이 없다 → 새 칸은 '-' 로 두고 안내한다
-    const phoneReady = !rows.length || hasCol(rows[0], "phone");
+    // 휴대전화용 DB 설정 전이면 목록에 phone 열이 없다 → 새 칸은 '-' 로 두고 안내한다(인증한 번호를 받았으면 그 번호로 센다)
+    const phoneReady = phoneFrom || !rows.length || hasCol(rows[0], "phone");
     if (!phoneReady) msg(out, "휴대전화 번호용 데이터베이스 설정(20261002000000_phone.sql)이 아직 적용되지 않았습니다.", "info");
     // 여기의 수신 값은 예전 칸(profiles)의 값이다. 새 회원의 동의가 아니므로 광고를 보낼 회원을 고르는 데 쓰지 않는다.
     // 아래 두 조건은 거르기와 세기에만 쓴다: 예전 값이 있고 이메일 인증과 가입 마무리를 끝낸 회원(문자는 번호도 있음).
     const OLD_ADS = "예전 동의 값";
     const NOT_FOR_ADS = "(발송에 쓰지 않음)";
     const status = (r) => (!r.email_confirmed ? "메일 인증 전" : !r.profile_completed ? "가입 마무리 전" : "");
+    // 문자 예전 동의 값은 예전 칸의 값이라 예전 칸의 번호로만 본다(인증한 번호로 바꾸지 않는다)
     const emailTarget = (r) => !!r.marketing_opt_in && r.email_confirmed && r.profile_completed;
     const smsTarget = (r) => !!r.marketing_sms_opt_in && !!r.phone && r.email_confirmed && r.profile_completed;
     // 표·CSV 의 예전 동의 값 칸: 위 조건에 맞지 않으면 「있음(메일 인증 전)」처럼 구분해 적는다
@@ -1650,7 +1754,7 @@
       ["학부모", count((r) => r.member_type === "학부모")],
       ["기타", count((r) => r.member_type === "기타")],
       ["가입 마무리 전", count((r) => !r.profile_completed || !r.email_confirmed)],
-      ["휴대전화 번호 미입력", phoneReady ? count((r) => r.profile_completed && !r.phone) : "-"],
+      ["휴대전화 번호 미입력", phoneReady ? count((r) => r.profile_completed && !phoneOf(r)) : "-"],
       [`이메일 ${OLD_ADS}${NOT_FOR_ADS}`, count(emailTarget)],
       [`문자 ${OLD_ADS}${NOT_FOR_ADS}`, phoneReady ? count(smsTarget) : "-"],
     ];
@@ -1675,7 +1779,7 @@
       ["가입일", (r) => fmtDate(r.created_at)],
       ["이름", (r) => [r.name, status(r) && `(${status(r)})`].filter(Boolean).join(" ")],
       ["이메일", (r) => r.email],
-      ["휴대전화", (r) => (r.phone ? fmtPhone(r.phone) : "")],
+      ["휴대전화", phoneCell],
       ["구분", (r) => r.member_type],
       ["학년", (r) => r.grade],
       [`이메일 ${OLD_ADS}${NOT_FOR_ADS}`, (r) => optCell(r.marketing_opt_in, emailTarget(r), r, fmtDate(r.marketing_opt_in_at))],
@@ -1692,7 +1796,7 @@
       shown = rows.filter((r) => (!onlyMkt.checked || emailTarget(r))
         && (!onlySms || !onlySms.checked || smsTarget(r))
         && (!qv || (r.name || "").toLowerCase().includes(qv) || (r.email || "").toLowerCase().includes(qv)
-          || (!!qd && (r.phone || "").includes(qd))));
+          || (!!qd && phoneOf(r).includes(qd))));
       drawRows(body, cols, shown, rows.length ? "조건에 맞는 회원이 없습니다." : "아직 회원이 없습니다.");
       $("#admCount").textContent = `${shown.length.toLocaleString("ko-KR")}명 표시 중 (전체 ${rows.length.toLocaleString("ko-KR")}명)`;
     }
@@ -1703,18 +1807,20 @@
 
     // CSV 는 화면 필터를 따른다. 휴대전화는 010-1234-5678 꼴(숫자만 내보내면 엑셀에서 앞자리 0 이 사라진다).
     // 예전 동의 값은 머리글에도 「발송에 쓰지 않음」을 적는다. 저장된 값과 일시는 그대로 내보낸다.
+    // 휴대전화는 표와 같은 번호다. 인증한 번호를 받았을 때만 바로 뒤에 「휴대전화 구분」(인증 · 예전 칸)을 더한다.
+    const kindCol = (list, value) => (phoneFrom ? [...list.slice(0, 4), value, ...list.slice(4)] : list);
     $("#admCsv").addEventListener("click", () => downloadCsv("snucoach-members",
-      ["가입일시", "이름", "이메일", "휴대전화", "회원 구분", "학년",
+      kindCol(["가입일시", "이름", "이메일", "휴대전화", "회원 구분", "학년",
         `이메일 ${OLD_ADS}${NOT_FOR_ADS}`, `이메일 ${OLD_ADS}: 인증·가입 완료${NOT_FOR_ADS}`, `이메일 ${OLD_ADS}의 일시${NOT_FOR_ADS}`,
         `문자 ${OLD_ADS}${NOT_FOR_ADS}`, `문자 ${OLD_ADS}: 인증·가입 완료, 번호 있음${NOT_FOR_ADS}`, `문자 ${OLD_ADS}의 일시${NOT_FOR_ADS}`,
-        "가입 방식", "이메일 인증", "가입 마무리", "최근 로그인"],
-      shown.map((r) => [
-        fmtDateTime(r.created_at), r.name, r.email, r.phone ? fmtPhone(r.phone) : "", r.member_type, r.grade,
+        "가입 방식", "이메일 인증", "가입 마무리", "최근 로그인"], "휴대전화 구분"),
+      shown.map((r) => kindCol([
+        fmtDateTime(r.created_at), r.name, r.email, phoneOf(r) ? fmtPhone(phoneOf(r)) : "", r.member_type, r.grade,
         optCell(r.marketing_opt_in, emailTarget(r), r) || `${OLD_ADS}: 없음`, emailTarget(r) ? "예" : "아니요", r.marketing_opt_in_at ? fmtDateTime(r.marketing_opt_in_at) : "",
         optCell(r.marketing_sms_opt_in, smsTarget(r), r) || `${OLD_ADS}: 없음`, smsTarget(r) ? "예" : "아니요", r.marketing_sms_opt_in_at ? fmtDateTime(r.marketing_sms_opt_in_at) : "",
         provider(r), r.email_confirmed ? "완료" : "전",
         r.profile_completed ? "완료" : "전", r.last_sign_in_at ? fmtDateTime(r.last_sign_in_at) : "",
-      ])));
+      ], phoneKind(r)))));
 
     adminRecruit();
     adminAlerts();
@@ -2416,6 +2522,15 @@
     else if (out.state !== "error" && mapReturn.read() === MEMBER_PAGE) mapReturn.clear();
     return out;
   }
+  // 관리자 미리 보기(DB: 30_관리자보기.sql). 관리자인지는 서버가 부를 때마다 확인하고, 아니면 not-admin 만 준다.
+  // 함수가 없으면(설치 전) not-admin 으로 보고 화면은 지금처럼 회원 안내를 보여 준다.
+  async function coachAdmin(name, body) {
+    const r = await memberRead(name, body);
+    const out = r.state ? r : r.got && typeof r.got.state === "string" ? r.got
+      : { state: r.status === 403 || r.status === 404 ? "not-admin" : "error" };
+    if (out.state === "ok" && mapReturn.read() === MEMBER_PAGE) mapReturn.clear();
+    return out;
+  }
   const coach = {
     member: savedMember,
     account() { // 계정을 잘못 고르지 않게 로그인한 본인에게만 보여 줄 이름
@@ -2424,6 +2539,8 @@
     },
     read: () => coachAsk("coach_member", {}),
     open: (id) => coachAsk("coach_open", { p_item: String(id) }),
+    admin: (program) => coachAdmin("coach_admin_member", { p_program: String(program) }),
+    adminOpen: (program, id) => coachAdmin("coach_admin_open", { p_program: String(program), p_item: String(id) }),
     // 이 탭에서 로그인 상태가 바뀌었을 때(자동 갱신에 실패해 로그인이 풀린 경우 등). 라이브러리가 잠근 동안 부르지 않게 늦춘다
     watch(fn) { if (!problem && libOk) sb().auth.onAuthStateChange(() => setTimeout(fn, 0)); },
     // 이 브라우저에서만 로그아웃하고 다시 로그인한다. 로그인이 남았으면 옮기지 않는다.
