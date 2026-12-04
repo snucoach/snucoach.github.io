@@ -50,7 +50,7 @@
       opening = null;
       clearTimeout(timer);
       say("");
-      $$(".cm-box").forEach((b) => b.replaceChildren());
+      $$(".cm-box, .cm-steps").forEach((b) => b.replaceChildren());
     }
     const h = $(`[data-view="${next}"] h1`);
     document.title = next === "ok" || next === "load" ? TITLE : `${h.textContent} — 스누코치`;
@@ -62,14 +62,14 @@
 
   const make = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text || "" });
   const ARROW = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
-  function itemButton(item, label = item.title) {
-    const b = make("button", "cm-item");
+  function itemButton(item, label = item.title, extra = "", note = true) {
+    const b = make("button", extra ? "cm-item " + extra : "cm-item");
     b.type = "button";
     b.dataset.id = item.id;
     if (label !== item.title) b.setAttribute("aria-label", item.title);
     const text = document.createElement("span");
     text.append(make("b", "", label));
-    if (item.note) text.append(make("small", "", item.note));
+    if (note && item.note) text.append(make("small", "", item.note));
     b.append(text);
     b.insertAdjacentHTML("beforeend", ARROW);
     return b;
@@ -165,9 +165,72 @@
     }
     return parts;
   }
+  // 「코칭 시작 전 꼭 해 주세요」: 받은 목록에서 사전 질문지와 VOD(영상 · 강의 자료)를 골라 위에 따로 보인다. 아래 목록에서는 뺀다
+  const ASK_FORM = /^사전 질문지\s*\((.+?)\)\s*(PDF|Word)$/;
+  const isAsk = (i) => i.kind === "form" && i.title.startsWith("사전 질문지");
+  const isVod = (i) => i.kind === "video" || (i.kind === "class" && i.title === "VOD 강의 자료");
+  function step(no, title, parts) {
+    const li = make("li", "cm-step");
+    const head = make("div", "cm-sh");
+    const num = make("span", "cm-no", String(no));
+    num.setAttribute("aria-hidden", "true");
+    head.append(num, make("h3", "", title), make("span", "cm-tag", "필수"));
+    li.append(head, ...parts);
+    return li;
+  }
+  function askStep(list) {
+    const due = make("dl", "cm-due");
+    const when = document.createElement("dd");
+    when.append(make("mark", "", "컨설팅 하루 전까지"));
+    due.append(make("dt", "", "언제까지"), when, make("dt", "", "보낼 곳"), make("dd", "", "학습코칭 3인 톡방"));
+    const parts = [due];
+    const levels = [];                    // 「(고등 · N수) PDF」처럼 쓰인 것은 학년마다 PDF · Word 단추로 모은다
+    const odd = [];
+    for (const i of list) {
+      const m = ASK_FORM.exec(i.title);
+      if (!m) { odd.push(i); continue; }
+      let lv = levels.find((l) => l.name === m[1]);
+      if (!lv) levels.push(lv = { name: m[1], rows: [] });
+      lv.rows.push(itemButton(i, m[2], "cm-file", false));
+    }
+    if (levels.length) parts.push(make("p", "cm-hint", "학년에 맞는 질문지 하나를 골라 써 주세요."));
+    for (const lv of levels) {
+      const wrap = make("div", "cm-lv");
+      wrap.append(make("p", "", lv.name));
+      const two = make("div", "cm-two");
+      two.append(...lv.rows);
+      wrap.append(two);
+      parts.push(wrap);
+    }
+    if (odd.length) {
+      const box = make("div", "cm-sbox");
+      box.append(...odd.map((i) => itemButton(i, i.title, "", false)));
+      parts.push(box);
+    }
+    return parts;
+  }
+  function vodStep(list) {
+    const box = make("div", "cm-sbox");
+    box.append(...list.map((i) => (i.kind === "video" ? videoCard(i) : itemButton(i))));
+    return [box];
+  }
+  function drawMust(items) {
+    const asks = items.filter(isAsk);
+    const vods = ["video", "class"].flatMap((kind) => items.filter((i) => i.kind === kind && isVod(i)));
+    const now = JSON.stringify([asks, vods]);
+    if (now === drawn.must) return;
+    drawn.must = now;
+    const steps = [];
+    if (asks.length) steps.push(["사전 질문지 쓰기", askStep(asks)]);
+    if (vods.length) steps.push(["VOD 강의 보기", vodStep(vods)]);
+    $("#cmMust").hidden = !steps.length;
+    $(".cm-steps").replaceChildren(...steps.map(([title, parts], n) => step(n + 1, title, parts)));
+  }
   function drawItems(items) {
+    drawMust(items);
+    const rest = items.filter((i) => !isAsk(i) && !isVod(i));
     for (const [name, kinds] of Object.entries(GROUPS)) {
-      const list = kinds.flatMap((kind) => items.filter((i) => i.kind === kind));
+      const list = kinds.flatMap((kind) => rest.filter((i) => i.kind === kind));
       const now = JSON.stringify(list);
       if (now === drawn[name]) continue;
       drawn[name] = now;

@@ -94,3 +94,29 @@
 .cm-tabs button[aria-pressed=true]{background:#111;color:#fff;cursor:default}
 .cm .cm-admin .cm-shut{margin-top:var(--sp-text);font-weight:600;color:#0F0F70}
 @media(min-width:960px){.cm-admin{border-radius:24px}.cm-tabs button{min-height:52px;font-size:16px}}
+
+/* 코칭 시작 전 꼭 해 주세요: 단계마다 얇은 검은 선 상자, 순서 번호는 남색 동그라미. 기한의 형광 밑줄(mark)은 사이트 공통(lc.css) 그대로 */
+.cm-must{margin-top:var(--sp-group)}
+.cm .cm-must h2{margin-bottom:var(--sp-item);font-size:23px;font-weight:800;line-height:1.35}
+.cm-steps{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-row);margin:0;padding:0;list-style:none}
+.cm-step{min-width:0;padding:var(--sp-row) var(--sp-card-x);border:1.5px solid #111;border-radius:20px;background:#fff}
+.cm-sh{display:flex;align-items:center;gap:12px}
+.cm-no{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#0F0F70;color:#fff;font-size:18px;font-weight:800;line-height:1}
+.cm .cm-sh h3{flex:1;min-width:0;font-size:19px;font-weight:800;line-height:1.35}
+.cm-tag{flex:none;padding:3px 10px;border:1.5px solid #0F0F70;border-radius:999px;color:#0F0F70;font-size:13px;font-weight:700;line-height:1.4}
+.cm-due{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin-top:var(--sp-item);padding:14px 16px;border:1px solid var(--line);border-radius:14px;font-size:16px;line-height:1.5;letter-spacing:-.025em}
+.cm-due dt{font-weight:600;color:var(--sub)}
+.cm .cm-due dd{font-weight:700;color:#111}
+.cm .cm-hint{margin-top:var(--sp-row);font-size:15px;line-height:1.6;letter-spacing:-.025em;color:var(--sub)}
+.cm-lv{margin-top:var(--sp-item)}
+.cm .cm-lv>p{margin-bottom:8px;font-size:16px;font-weight:700;line-height:1.5;color:#111}
+.cm-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cm .cm-file{min-height:56px;padding:0 12px 0 18px;border:1.5px solid #111;border-radius:14px}
+.cm .cm-file+.cm-file{border-top:1.5px solid #111}
+.cm .cm-file b{font-size:17px;font-weight:700}
+.cm .cm-file:focus-visible{outline-offset:3px;border-radius:14px}
+.cm-sbox{margin-top:var(--sp-item);border:1.5px solid #111;border-radius:16px;overflow:hidden}
+@media(min-width:960px){
+  .cm .cm-must h2{font-size:28px}.cm-step{border-radius:24px}.cm-no{width:40px;height:40px;font-size:19px}
+  .cm .cm-sh h3{font-size:22px}.cm-due{font-size:17px}.cm .cm-file{min-height:60px}.cm .cm-file b{font-size:18px}
+}
